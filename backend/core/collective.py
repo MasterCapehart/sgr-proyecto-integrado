@@ -2,6 +2,7 @@
 from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.db.models import Count
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 from . import absence_api as access, absences, local_api as api
 from .models import Actividad
@@ -89,9 +90,14 @@ def overview(request):
         valid_items=[i for i in data.get('items',[]) if i.get('cumplimiento') is not None]
         metas_menor=sorted(valid_items,key=lambda x:D(str(x['cumplimiento_exacto'])))[:5]
         from .milestone_models import Hito
-        hitos_qs=list(Hito.objects.filter(delegacion=delegation,activo=True).exclude(estado__in=['Finalizado','Cancelado']).order_by('fecha_inicio','id').values('id','nombre','fecha_inicio','estado')[:5])
+        today_date = timezone.localdate()
+        min_date = max(period.fecha_inicio, today_date) if today_date <= period.fecha_fin else period.fecha_inicio
+        hitos_base = Hito.objects.filter(delegacion=delegation, activo=True, fecha_inicio__gte=min_date, fecha_inicio__lte=period.fecha_fin).exclude(estado__in=['Finalizado', 'Cancelado'])
+        if not period.cerrado and area:
+            hitos_base = hitos_base.filter(responsables__in=people).distinct() if people else Hito.objects.none()
+        hitos_qs = list(hitos_base.order_by('fecha_inicio', 'id').values('id', 'nombre', 'fecha_inicio', 'estado')[:5])
         for h in hitos_qs:
-            if h['fecha_inicio']: h['fecha_inicio']=h['fecha_inicio'].isoformat()
+            if h['fecha_inicio']: h['fecha_inicio'] = h['fecha_inicio'].isoformat()
         evolucion=[]
         from datetime import timedelta
         cur=period.fecha_inicio
@@ -116,7 +122,6 @@ def overview(request):
             from io import BytesIO
             from django.http import HttpResponse
             from openpyxl import Workbook
-            from django.utils import timezone
             wb=Workbook();ws=wb.active;ws.title='Cumplimiento Colectivo'
             ws.append(['Reporte Oficial de Cumplimiento de Metas'])
             header_row=['Delegación',delegation.nombre,'Trimestre',period.nombre]

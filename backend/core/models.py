@@ -21,6 +21,10 @@ class Rol(models.Model):
     descripcion = models.CharField(max_length=200, blank=True, null=True)
     estado = models.BooleanField(default=True)
 
+    @property
+    def codigo(self):
+        return f"ROL-{self.pk:03d}" if self.pk else ""
+
     def __str__(self):
         return self.nombre
 

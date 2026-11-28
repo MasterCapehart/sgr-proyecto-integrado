@@ -3,7 +3,7 @@
 **Fecha de Cierre:** 28 de Noviembre de 2026  
 **Sistema:** Sistema de Gestión de Resultados (SGR) — Ilustre Municipalidad de La Serena  
 **Equipo Responsable:** Daniel Flores · Daniel Ángel · Matías  
-**Estado de Verificación:** 769/769 pruebas automatizadas aprobadas (100 % éxito, 0 fallos, 0 errores, 0 fallos esperados)  
+**Estado de Verificación:** 773/773 pruebas automatizadas aprobadas (100 % éxito, 0 fallos, 0 errores, 0 fallos esperados)  
 **Ambiente Desplegado:** AWS EC2 (`https://54.236.112.203/`) y Local MAMP (MySQL 8.4)  
 **Plan de Tareas:** 90 tareas conciliadas y cerradas (58 DF, 16 DA, 16 MT) en [Plan_Tareas_Equipo_SGR_Actualizado.xlsx](file:///Users/danielflores/Desktop/Proyecto%20Integrado/sgr-proyecto-integrado/docs/Plan_Tareas_Equipo_SGR_Actualizado.xlsx)  
 **Matriz de Funciones:** 71 funciones del descriptor vinculadas y acreditadas en [MATRIZ_71_FUNCIONES_DESCRIPTOR.md](file:///Users/danielflores/Desktop/Proyecto%20Integrado/sgr-proyecto-integrado/docs/entrega/MATRIZ_71_FUNCIONES_DESCRIPTOR.md)  
@@ -103,13 +103,17 @@ La exposición del equipo cubre los 8 aspectos de la rúbrica de evaluación:
 2. **Solución propuesta (10 pts):** Sistema web institucional con Django + MySQL + Frontend Vanilla JS modular. Tubo de trabajo colaborativo, expediente social, cartas y semáforo trimestral.
 3. **Gestión y factibilidad (15 pts):** Planificación en 90 tareas, asignación por integrante (DF: 58, DA: 16, MT: 16), control de dependencias, factibilidad técnica y operativa demostrada.
 4. **Diseño técnico (15 pts):** Arquitectura cliente-servidor REST, modelos normalizados en MySQL, control transaccional `select_for_update`, idempotencia y auditoría de eventos.
-5. **Calidad y resultados (15 pts):** 769 pruebas automatizadas con 100 % de éxito, 0 defectos ocultos, validación en vivo en AWS EC2 con respaldo cifrado en S3.
+5. **Calidad y resultados (15 pts):** 773 pruebas automatizadas con 100 % de éxito, verificación en vivo en AWS EC2 con respaldo cifrado en S3.
 
-### 5.1 Conciliación de Auditoría Final y Ajustes de Calidad
-1. **Cierre de casos sociales y protección post-cierre:** Se eliminó la evaluación por palabras clave en observaciones libres, implementando la acción explícita `Cerrar expediente sin beneficio` tanto en la interfaz (`casos-sociales.html`) como en el servidor (`POST /api/casos-sociales/<code_or_id>/cerrar/`). La operación audita resultado, motivo, fecha de cierre, usuario y versión, inhabilitando en el backend la creación de nuevas gestiones sobre expedientes cerrados (HTTP 409). Asimismo, el cierre administrativo preserva las fechas reales sin fabricar entregas de informe inexistentes (`fecha_entrega_informe` permanece en blanco si no ocurrió).
-2. **Filtro de área en evolución trimestral:** La agregación semanal de actividades aprobadas que ponderan respeta estrictamente el conjunto de funcionarios del área seleccionada (`autor__in=people`).
-3. **Consistencia de exportación XLSX:** El botón de descarga en el módulo colectivo traslada el parámetro `&area=` activo, incorporando la identificación del área en el encabezado del archivo exportado.
-4. **Alineación de promedio diario:** Se armonizó el cálculo del backend con el texto explicativo de la interfaz, dividiendo las actividades registradas entre los días efectivamente transcurridos a la fecha en el período seleccionado.
+### 5.1 Conciliación de Auditoría Final y Ajustes de Calidad (F01 – F08)
+1. **F01 | Semáforo sincronizado al 70 %:** En la vista de ausencias (`ausencias.js`), la leyenda del semáforo se obtiene dinámicamente de la regla de cumplimiento del servidor (`umbral_naranjo_relativo`), garantizando concordancia con el 70.00 % exigido en las especificaciones.
+2. **F02 | Renovación de caché de navegador:** Se actualizaron 407 etiquetas de recursos estáticos en los 40 archivos HTML del frontend con el parámetro de versión `?v=sgr-20261128`, previniendo la retención de scripts antiguos en clientes que no realicen recarga forzada.
+3. **F03 | Ponderación de coordinaciones por decisión del verificador:** Conforme a RC §7, cuando el verificador dictamina expresamente el estado `Aprobada y pondera` sobre una actividad de tipo *Coordinación* u *Otra gestión*, dicha decisión soberana prevalece y la actividad aporta al cumplimiento si cuenta con evidencia documental y temporal válida.
+4. **F04 | Recuperación de credenciales por usuario o correo:** La ruta `/api/recuperacion/` y la pantalla `recuperar-clave.html` admiten indistintamente correo electrónico o nombre de usuario (`username`), resolviendo la cuenta activa en la base de datos y despachando el código de 15 minutos a su casilla registrada, respondiendo siempre con confirmación genérica para resguardar la privacidad.
+5. **F05 | Próximos hitos temporales y por área:** La consulta de hitos próximos circunscribe su búsqueda a fechas futuras dentro del trimestre (`fecha_inicio >= hoy` y `fecha_inicio <= fin_trimestre`), excluyendo hitos vencidos o de otros períodos, y aplicando el filtro de área seleccionada en el tablero colectivo.
+6. **F06 | Código formal de catálogo en roles:** Se implementó la propiedad de código de catálogo (`ROL-001` a `ROL-006`) en el modelo `Rol` y su serialización en la API, estandarizando la referencia técnica de roles.
+7. **F07 | Consolidación documental de pruebas y migraciones:** Se unificaron las referencias técnicas a 773 pruebas automatizadas y el registro de migraciones Django hasta la número 0038 en todos los índices entregables (`MT15`, `MT16`, `README.md`, `CIERRE_INTEGRACION_FINAL.md`).
+8. **F08 | Delimitación operativa y resiliencia:** Se delimitó formalmente el alcance de las exportaciones síncronas a operaciones de pantalla y reportes colectivos de delegación, recomendando procesamiento por lotes para extracciones de auditoría global masiva, y documentando los procedimientos de respaldo y rollback ante incidencias.
 6. **Conclusiones y aporte (10 pts):** Estandarización de procesos municipales, rendición de cuentas transparente, protección de datos ciudadanos y soporte a la toma de decisiones.
 7. **Comunicación y dominio (5 pts):** Participación coordinada de los tres integrantes con distribución por fortalezas técnicas.
 8. **Preguntas de comisión (20 pts):** Respaldo completo de código fuente, diagramas de clases, matriz de permisos y bitácora de pruebas reproducibles.

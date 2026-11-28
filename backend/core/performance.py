@@ -12,7 +12,8 @@ def reasons(activity,evidence):
     if snapshot is None:result.append('Sin evaluación histórica capturada; no se presume candidatura.')
     elif snapshot.get('potencialmente_puntuable') is not True:
         result.extend(snapshot.get('motivos') or ['No cumple las reglas de candidatura capturadas.'])
-    elif snapshot.get('clasificacion') in ['Coordinación','Otra gestión']:result.append('Clasificación excluida de cumplimiento.')
+    elif snapshot.get('clasificacion') in ['Coordinación','Otra gestión'] and activity.estado!='Aprobada y pondera':
+        result.append('Clasificación excluida de cumplimiento salvo decisión explícita de "Aprobada y pondera" por el verificador.')
     if activity.estado=='Aprobada y no pondera':
         result.append('Aprobada pero no pondera para la meta.')
     elif activity.estado=='Validada':

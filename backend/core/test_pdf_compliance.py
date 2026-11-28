@@ -277,5 +277,38 @@ class PdfComplianceAudit(CorrectionsSuiteTests):
         a = Atencion.objects.get(pk=pk)
         self.assertIsNone(a.fecha_entrega_informe, 'Cerrar sin emitir informe fabrica una fecha de entrega de informe')
 
+    def test_coordinacion_activity_approved_and_ponders_included(self):
+        from .performance import reasons
+        a = self.activity('Aprobada y pondera')
+        a.elegibilidad_snapshot = {'potencialmente_puntuable': True, 'clasificacion': 'Coordinación'}
+        a.save()
+        res = reasons(a, [])
+        self.assertNotIn('Clasificación excluida de cumplimiento.', res)
+
+    def test_recovery_by_username_accepted(self):
+        self.client.logout()
+        r = self.client.post('/api/recuperacion/', {'username': self.func_d1.username}, content_type='application/json')
+        self.assertEqual(r.status_code, 200)
+
+    def test_upcoming_milestones_date_and_area_filters(self):
+        from .milestone_models import Hito
+        # Past milestone should be excluded
+        Hito.objects.create(
+            delegacion=self.d1, nombre='Hito Pasado', descripcion='Desc',
+            fecha_inicio=date(2025, 1, 1), territorio='Centro', autor=self.func_d1
+        )
+        self.client.force_login(self.admin)
+        r = self.client.get(f'/api/cumplimiento/colectivo/?periodo={self.periodo.pk}')
+        self.assertEqual(r.status_code, 200)
+        hitos = r.json()['data']['hitos_proximos']
+        self.assertFalse(any(h['nombre'] == 'Hito Pasado' for h in hitos))
+
+    def test_rol_catalog_code(self):
+        from .local_api import serialize, RESOURCES
+        data = serialize(self.r_func, RESOURCES['roles'][1])
+        self.assertIn('codigo', data)
+        self.assertTrue(data['codigo'].startswith('ROL-'))
+
+
 
 

@@ -84,6 +84,7 @@ def serialize(obj, fields):
     if isinstance(obj,ConfiguracionMeta):
         result.update(conciliada_con=obj.conciliada_con_id,periodo_cerrado=bool(obj.periodo_gestion_id and obj.periodo_gestion.cerrado),periodo_nombre=obj.periodo_gestion.nombre if obj.periodo_gestion_id else obj.periodo,historico_sin_calendario=not bool(obj.periodo_gestion_id))
     if isinstance(obj,SubAtencion): result['tipo_padre_display']=f'{obj.tipo_atencion.codigo} · {obj.tipo_atencion.nombre}'
+    if isinstance(obj,Rol): result['codigo']=f'ROL-{obj.pk:03d}'
     if isinstance(obj,Atencion):
         from .eligibility import display
         result['elegibilidad']=display(obj)
@@ -170,12 +171,20 @@ def recovery(request, step='solicitar'):
     try:
         data=body(request)
         if step=='solicitar':
-            email=str(data.get('email','')).strip().lower()
-            from django.core.validators import validate_email
-            validate_email(email)
+            ident=str(data.get('email') or data.get('username') or data.get('usuario') or '').strip()
+            if not ident: return error('Indica tu correo electrónico o nombre de usuario.',400)
             now=timezone.now(); last=request.session.get('recovery_sent',0)
             if now.timestamp()-last<60: return error('Espera 60 segundos para reenviar.',429)
-            identifier=uuid.uuid4(); user=Usuario.objects.filter(email__iexact=email,is_active=True).first()
+            identifier=uuid.uuid4(); user=None
+            if '@' in ident:
+                from django.core.validators import validate_email
+                try:
+                    validate_email(ident)
+                    user=Usuario.objects.filter(email__iexact=ident.lower(),is_active=True).first()
+                except ValidationError:
+                    return error('Formato de correo electrónico inválido.',400)
+            else:
+                user=Usuario.objects.filter(username__iexact=ident,is_active=True).first()
             if user:
                 with transaction.atomic():
                     Usuario.objects.select_for_update().get(pk=user.pk)
@@ -190,7 +199,7 @@ def recovery(request, step='solicitar'):
                                 'Vence en 15 minutos y solo puede utilizarse una vez.\n'
                                 'No compartas este código. Si no solicitaste el cambio, ignora este mensaje.\n\n'
                                 'Sistema de Gestión de Resultados (SGR)',
-                                settings.DEFAULT_FROM_EMAIL,[email],fail_silently=False,
+                                settings.DEFAULT_FROM_EMAIL,[user.email],fail_silently=False,
                             )
                             if sent != 1:
                                 raise SMTPException('El servicio no aceptó el mensaje.')
@@ -243,7 +252,7 @@ def options(request):
             'tipos-atencion':list(TipoAtencion.objects.filter(estado=True).values('id','nombre','codigo')),
             'items-metas':list(ItemMeta.objects.filter(estado=True).values('id','nombre','codigo'))}
     if allowed(request.user,'usuarios','crear') or allowed(request.user,'usuarios','editar'):
-        result['roles']=list(Rol.objects.filter(estado=True).values('id','nombre'))
+        result['roles']=[{'id':r.pk,'nombre':r.nombre,'codigo':f'ROL-{r.pk:03d}'} for r in Rol.objects.filter(estado=True)]
     if allowed(request.user,'delegaciones','editar') or allowed(request.user,'delegaciones','crear'):
         result['delegados']=[{'id':u.pk,'nombre':u.get_full_name() or u.username} for u in Usuario.objects.filter(is_active=True).filter(Q(delegacion__in=delegations(request.user))|Q(delegaciones__in=delegations(request.user))).distinct()]
     if allowed(request.user,'roles'): result['permisos']=PERMISSIONS
@@ -290,10 +299,11 @@ def validate_data(obj, data, resource, request, creating=False):
             except (ValueError,TypeError):raise ValidationError('Trimestre inválido: número de 1 a 4 y año válido.')
             if str(obj.fecha_inicio)!=str(start) or str(obj.fecha_fin)!=str(end):raise ValidationError({'fecha_inicio':'Las fechas deben coincidir con el año y trimestre seleccionados.'})
             if PeriodoGestion.objects.filter(anio=obj.anio,numero=obj.numero).exclude(pk=obj.pk).exists():raise ValidationError('Ya existe este año y trimestre.')
-    missing={key:['Campo obligatorio.'] for key in ['codigo','nombre'] if hasattr(obj,key) and not getattr(obj,key)}
+    db_fields={f.name for f in obj._meta.fields}
+    missing={key:['Campo obligatorio.'] for key in ['codigo','nombre'] if key in db_fields and not getattr(obj,key)}
     if missing: raise ValidationError(missing)
     for key in ['codigo','nombre']:
-        if hasattr(obj,key):
+        if key in db_fields:
             value=getattr(obj,key)
             if not value: raise ValidationError({key:'Campo obligatorio.'})
             if type(obj).objects.filter(**{key+'__iexact':value}).exclude(pk=obj.pk).exists(): raise ValidationError({key:'Ya existe un registro con ese valor.'})
