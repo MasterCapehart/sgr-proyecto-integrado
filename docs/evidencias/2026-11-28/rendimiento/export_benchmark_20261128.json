@@ -1,0 +1,15 @@
+{
+  "fecha_utc": "2026-11-28T18:58:32.857131+00:00",
+  "endpoint": "/api/cumplimiento/colectivo/?periodo=1&export=1",
+  "concurrencia": 10,
+  "solicitudes_totales": 10,
+  "solicitudes_exitosas": 10,
+  "tiempo_total_s": 0.065,
+  "latencia_media_ms": 59.44,
+  "latencia_min_ms": 57.38,
+  "latencia_max_ms": 62.35,
+  "tamano_promedio_bytes": 5193,
+  "estado_http": 200,
+  "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "cumple_sla_sincrono": true
+}

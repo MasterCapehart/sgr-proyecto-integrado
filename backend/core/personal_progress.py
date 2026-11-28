@@ -158,11 +158,19 @@ def overview(request):
     felicitaciones_count = rec_qs.filter(clase='Felicitación').count()
 
     today_date = timezone.localdate()
-    min_date = max(start, today_date) if today_date <= (end - timedelta(days=1)) else start
-    hitos_qs = Hito.objects.filter(delegacion=delegation, activo=True, fecha_inicio__gte=min_date, fecha_inicio__lte=end - timedelta(days=1)).exclude(estado__in=['Finalizado', 'Cancelado'])
+    period_end = end - timedelta(days=1)
+    is_past = today_date > period_end
+    if is_past:
+        hitos_base = Hito.objects.filter(delegacion=delegation, activo=True, fecha_inicio__gte=start, fecha_inicio__lte=period_end)
+        hitos_historicos = True
+        hitos_nota = 'Vista histórica: hitos registrados en el período concluido.'
+    else:
+        hitos_base = Hito.objects.filter(delegacion=delegation, activo=True, fecha_inicio__gte=today_date, fecha_inicio__lte=period_end).exclude(estado__in=['Finalizado', 'Cancelado'])
+        hitos_historicos = False
+        hitos_nota = 'Próximos hitos vigentes.'
     if not api.allowed(user, 'hitos', 'ver_equipo'):
-        hitos_qs = hitos_qs.filter(responsables=user)
-    hitos_proximos = [{'id': h.pk, 'nombre': h.nombre, 'fecha_inicio': h.fecha_inicio.isoformat() if h.fecha_inicio else None, 'estado': h.estado} for h in hitos_qs.order_by('fecha_inicio', 'id')[:5]]
+        hitos_base = hitos_base.filter(responsables=user)
+    hitos_proximos = [{'id': h.pk, 'nombre': h.nombre, 'fecha_inicio': h.fecha_inicio.isoformat() if h.fecha_inicio else None, 'estado': h.estado} for h in hitos_base.order_by('fecha_inicio', 'id')[:5]]
 
     response = api.ok(dict(period=period_label,
                            periodos=list(PeriodoGestion.objects.filter(estado=True).order_by('-fecha_inicio').values('id', 'nombre', 'cerrado')),
@@ -173,6 +181,8 @@ def overview(request):
                            promedio_diario=promedio_diario,
                            reclamos_felicitaciones=dict(reclamos=reclamos_count, felicitaciones=felicitaciones_count),
                            hitos_proximos=hitos_proximos,
+                           hitos_historicos=hitos_historicos,
+                           hitos_nota=hitos_nota,
                            scope='Solo tus registros en la delegación activa. Pendientes de todo el historial; avance del período seleccionado.'))
     response['Cache-Control'] = 'private, no-store'
     return response

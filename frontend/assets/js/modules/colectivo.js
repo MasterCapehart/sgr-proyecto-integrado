@@ -25,7 +25,8 @@
    table(target,'Evolución trimestral del cumplimiento',['Semana / Rango de fechas','Actividades aprobadas que ponderan'],r.evolucion_trimestral.map(e=>[e.rango,String(e.actividades_ponderadas)]));
   }
   if(r.hitos_proximos&&r.hitos_proximos.length){
-   table(target,'Próximos hitos de la delegación',['Hito institucional','Fecha inicio','Estado'],r.hitos_proximos.map(h=>[h.nombre,h.fecha_inicio||'Sin fecha',badge(h.estado)]));
+   const hTitle = r.hitos_historicos ? 'Hitos del período (Vista histórica)' : 'Próximos hitos de la delegación';
+   table(target,hTitle,['Hito institucional','Fecha inicio','Estado'],r.hitos_proximos.map(h=>[h.nombre,h.fecha_inicio||'Sin fecha',badge(h.estado)]));
   }
 
   const actions=el('div','collective-actions');actions.style.margin='20px 0';

@@ -1,0 +1,76 @@
+{
+  "database_fuente": "sgr_prueba",
+  "database_temporal_ensayo": "sgr_restore_qa_20261128185832",
+  "inicio_utc": "2026-11-28T18:58:33.948069+00:00",
+  "restauracion_rto_s": 0.637,
+  "tablas_fuente": 101,
+  "tablas_restauradas": 101,
+  "filas_totales": 3127,
+  "integridad_exacta_conteos": true,
+  "perdida_transacciones_rpo": 0,
+  "backup_dump_bytes": 906246,
+  "esquema_temporal_eliminado": true,
+  "migraciones_incluidas": "0001_initial a 0038",
+  "comparacion_tablas": {
+    "Actividad": {
+      "filas": 0,
+      "coincide": true
+    },
+    "AjusteResultado": {
+      "filas": 0,
+      "coincide": true
+    },
+    "Alerta": {
+      "filas": 0,
+      "coincide": true
+    },
+    "AporteIndicador": {
+      "filas": 0,
+      "coincide": true
+    },
+    "AreaApoyo": {
+      "filas": 0,
+      "coincide": true
+    },
+    "AsignacionCompromiso": {
+      "filas": 0,
+      "coincide": true
+    },
+    "AsignacionFuncionario": {
+      "filas": 0,
+      "coincide": true
+    },
+    "Atencion": {
+      "filas": 0,
+      "coincide": true
+    },
+    "auth_group": {
+      "filas": 0,
+      "coincide": true
+    },
+    "auth_group_permissions": {
+      "filas": 0,
+      "coincide": true
+    },
+    "auth_permission": {
+      "filas": 204,
+      "coincide": true
+    },
+    "Cargo": {
+      "filas": 1,
+      "coincide": true
+    },
+    "CargoFuncion": {
+      "filas": 0,
+      "coincide": true
+    },
+    "CasoSocial": {
+      "filas": 0,
+      "coincide": true
+    },
+    "Catalogo": {
+      "filas": 2,
+      "coincide": true
+    }
+  }
+}
