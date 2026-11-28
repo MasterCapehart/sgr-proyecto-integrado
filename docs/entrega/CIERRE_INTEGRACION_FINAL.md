@@ -3,7 +3,7 @@
 **Fecha de Cierre:** 28 de Noviembre de 2026  
 **Sistema:** Sistema de Gestión de Resultados (SGR) — Ilustre Municipalidad de La Serena  
 **Equipo Responsable:** Daniel Flores · Daniel Ángel · Matías  
-**Estado de Verificación:** 767/767 pruebas automatizadas aprobadas (100 % éxito, 0 fallos, 0 errores, 0 fallos esperados)  
+**Estado de Verificación:** 769/769 pruebas automatizadas aprobadas (100 % éxito, 0 fallos, 0 errores, 0 fallos esperados)  
 **Ambiente Desplegado:** AWS EC2 (`https://54.236.112.203/`) y Local MAMP (MySQL 8.4)  
 **Plan de Tareas:** 90 tareas conciliadas y cerradas (58 DF, 16 DA, 16 MT) en [Plan_Tareas_Equipo_SGR_Actualizado.xlsx](file:///Users/danielflores/Desktop/Proyecto%20Integrado/sgr-proyecto-integrado/docs/Plan_Tareas_Equipo_SGR_Actualizado.xlsx)  
 **Matriz de Funciones:** 71 funciones del descriptor vinculadas y acreditadas en [MATRIZ_71_FUNCIONES_DESCRIPTOR.md](file:///Users/danielflores/Desktop/Proyecto%20Integrado/sgr-proyecto-integrado/docs/entrega/MATRIZ_71_FUNCIONES_DESCRIPTOR.md)  
@@ -103,10 +103,10 @@ La exposición del equipo cubre los 8 aspectos de la rúbrica de evaluación:
 2. **Solución propuesta (10 pts):** Sistema web institucional con Django + MySQL + Frontend Vanilla JS modular. Tubo de trabajo colaborativo, expediente social, cartas y semáforo trimestral.
 3. **Gestión y factibilidad (15 pts):** Planificación en 90 tareas, asignación por integrante (DF: 58, DA: 16, MT: 16), control de dependencias, factibilidad técnica y operativa demostrada.
 4. **Diseño técnico (15 pts):** Arquitectura cliente-servidor REST, modelos normalizados en MySQL, control transaccional `select_for_update`, idempotencia y auditoría de eventos.
-5. **Calidad y resultados (15 pts):** 767 pruebas automatizadas con 100 % de éxito, 0 defectos ocultos, validación en vivo en AWS EC2 con respaldo cifrado en S3.
+5. **Calidad y resultados (15 pts):** 769 pruebas automatizadas con 100 % de éxito, 0 defectos ocultos, validación en vivo en AWS EC2 con respaldo cifrado en S3.
 
 ### 5.1 Conciliación de Auditoría Final y Ajustes de Calidad
-1. **Cierre de casos sociales por tipificación explícita y acción directa:** Se eliminó la evaluación por palabras clave en el texto libre de observaciones (`gestion_realizada`), evitando falsos positivos cuando un funcionario describe seguimientos o evaluaciones pendientes. Asimismo, se incorporó la acción explícita `Cerrar expediente sin beneficio` tanto en la interfaz del expediente (`casos-sociales.html`) como en el servidor (`POST /api/casos-sociales/<code_or_id>/cerrar/`), registrando motivo/resultado estructurado, fecha de cierre, usuario autorizado, control de versión concurrente y auditoría en `EventoLocal`. En el registro de atenciones (`/api/atenciones/`), el catálogo de gestiones admite de forma nativa los tipos de cierre sin rechazo por etapa.
+1. **Cierre de casos sociales y protección post-cierre:** Se eliminó la evaluación por palabras clave en observaciones libres, implementando la acción explícita `Cerrar expediente sin beneficio` tanto en la interfaz (`casos-sociales.html`) como en el servidor (`POST /api/casos-sociales/<code_or_id>/cerrar/`). La operación audita resultado, motivo, fecha de cierre, usuario y versión, inhabilitando en el backend la creación de nuevas gestiones sobre expedientes cerrados (HTTP 409). Asimismo, el cierre administrativo preserva las fechas reales sin fabricar entregas de informe inexistentes (`fecha_entrega_informe` permanece en blanco si no ocurrió).
 2. **Filtro de área en evolución trimestral:** La agregación semanal de actividades aprobadas que ponderan respeta estrictamente el conjunto de funcionarios del área seleccionada (`autor__in=people`).
 3. **Consistencia de exportación XLSX:** El botón de descarga en el módulo colectivo traslada el parámetro `&area=` activo, incorporando la identificación del área en el encabezado del archivo exportado.
 4. **Alineación de promedio diario:** Se armonizó el cálculo del backend con el texto explicativo de la interfaz, dividiendo las actividades registradas entre los días efectivamente transcurridos a la fecha en el período seleccionado.

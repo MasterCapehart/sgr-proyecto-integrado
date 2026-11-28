@@ -570,6 +570,9 @@ def create_attention(request,data):
             previous_rut=prior.exclude(rut_solicitante='').values_list('rut_solicitante',flat=True).first()
             if previous_rut and obj.rut_solicitante and previous_rut!=obj.rut_solicitante:return error('El RUN no coincide con el del expediente.',409)
             if case.solicitante!=' '.join(obj.solicitante.casefold().split()): return error('El caso pertenece a otra persona.',409)
+            from .excel_api import case_summary
+            if prior.exists() and case_summary(prior.order_by('numero_gestion','id'))['estado_general']=='Cerrado':
+                return error('El expediente social ya se encuentra cerrado. No admite nuevas gestiones.',409)
             obj.numero_gestion=Atencion.objects.filter(caso_social=obj.caso_social).count()+1
             if obj.numero_gestion>3: return error('El caso ya tiene tres gestiones.',409)
         from .excel_support import validate_stage
