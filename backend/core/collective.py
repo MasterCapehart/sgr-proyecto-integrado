@@ -91,11 +91,21 @@ def overview(request):
         metas_menor=sorted(valid_items,key=lambda x:D(str(x['cumplimiento_exacto'])))[:5]
         from .milestone_models import Hito
         today_date = timezone.localdate()
-        min_date = max(period.fecha_inicio, today_date) if today_date <= period.fecha_fin else period.fecha_inicio
-        hitos_base = Hito.objects.filter(delegacion=delegation, activo=True, fecha_inicio__gte=min_date, fecha_inicio__lte=period.fecha_fin).exclude(estado__in=['Finalizado', 'Cancelado'])
-        if not period.cerrado and area:
-            hitos_base = hitos_base.filter(responsables__in=people).distinct() if people else Hito.objects.none()
-        hitos_qs = list(hitos_base.order_by('fecha_inicio', 'id').values('id', 'nombre', 'fecha_inicio', 'estado')[:5])
+        is_past = today_date > period.fecha_fin or period.cerrado
+        if is_past:
+            hitos_base = Hito.objects.filter(delegacion=delegation, activo=True, fecha_inicio__gte=period.fecha_inicio, fecha_inicio__lte=period.fecha_fin)
+            if area:
+                hitos_base = hitos_base.filter(responsables__in=people).distinct() if people else Hito.objects.none()
+            hitos_qs = list(hitos_base.order_by('fecha_inicio', 'id').values('id', 'nombre', 'fecha_inicio', 'estado')[:5])
+            hitos_historicos = True
+            hitos_nota = 'Vista histórica: hitos registrados en el período concluido. No constituyen hitos próximos vigentes a la fecha.'
+        else:
+            hitos_base = Hito.objects.filter(delegacion=delegation, activo=True, fecha_inicio__gte=today_date, fecha_inicio__lte=period.fecha_fin).exclude(estado__in=['Finalizado', 'Cancelado'])
+            if area:
+                hitos_base = hitos_base.filter(responsables__in=people).distinct() if people else Hito.objects.none()
+            hitos_qs = list(hitos_base.order_by('fecha_inicio', 'id').values('id', 'nombre', 'fecha_inicio', 'estado')[:5])
+            hitos_historicos = False
+            hitos_nota = 'Próximos hitos institucionales vigentes a la fecha.'
         for h in hitos_qs:
             if h['fecha_inicio']: h['fecha_inicio'] = h['fecha_inicio'].isoformat()
         evolucion=[]
@@ -112,7 +122,7 @@ def overview(request):
 
         data.update(
             delegacion=delegation.nombre,periodo=period.nombre,cerrado=period.cerrado,areas=areas,area=area,territorios=territories,
-            metas_menor_cumplimiento=metas_menor,hitos_proximos=hitos_qs,evolucion_trimestral=evolucion,
+            metas_menor_cumplimiento=metas_menor,hitos_proximos=hitos_qs,hitos_historicos=hitos_historicos,hitos_nota=hitos_nota,evolucion_trimestral=evolucion,
             fuente='Resultados conservados al cierre; sin reconstruir equipo ni territorios históricos.' if period.cerrado else 'Equipo activo autorizado y calendarios vigentes.',
             regla='Por ítem: suma del aporte reconocido (hasta 120 % con tope individual) / suma de metas ajustadas exactas. Ítems con ponderaciones individuales distintas consolidan el peso medio efectivo sin dejar resultados ambiguos. Índice consolidado: media de cumplimientos de las personas evaluadas, sin computar ausencias ni personas sin evaluación como cero falso. No es el puntaje integral del sistema.',
             territorios_nota='Distribución operativa de registros, sin porcentaje de cumplimiento: no existen metas territoriales asignadas. En períodos cerrados no se reconstruyen territorios con datos actuales.'

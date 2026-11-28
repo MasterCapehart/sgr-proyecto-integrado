@@ -6,14 +6,30 @@ MAXIMUM=Decimal('120')
 WARNING_FACTOR=Decimal('.70')
 DETAIL_LIMIT=50
 
+CLASSIFICATION_EXCLUSIONS={
+    'Las gestiones de coordinación no generan puntaje.',
+    'Otra gestión no genera puntaje.',
+    'El beneficiario es el delegado: Otra gestión sin puntaje.',
+    'La ejecución no está habilitada como válida en el catálogo.',
+    'Clasificación excluida de cumplimiento salvo decisión explícita de "Aprobada y pondera" por el verificador.',
+}
+
 def reasons(activity,evidence):
     snapshot=activity.elegibilidad_snapshot
     result=[]
-    if snapshot is None:result.append('Sin evaluación histórica capturada; no se presume candidatura.')
-    elif snapshot.get('potencialmente_puntuable') is not True:
-        result.extend(snapshot.get('motivos') or ['No cumple las reglas de candidatura capturadas.'])
-    elif snapshot.get('clasificacion') in ['Coordinación','Otra gestión'] and activity.estado!='Aprobada y pondera':
-        result.append('Clasificación excluida de cumplimiento salvo decisión explícita de "Aprobada y pondera" por el verificador.')
+    if snapshot is None:
+        result.append('Sin evaluación histórica capturada; no se presume candidatura.')
+    else:
+        motivos=snapshot.get('motivos') or []
+        if activity.estado=='Aprobada y pondera':
+            # Decisión explícita y soberana del verificador (RC §7): supera la exclusión preliminar de clasificación
+            non_class_motivos=[m for m in motivos if m not in CLASSIFICATION_EXCLUSIONS]
+            result.extend(non_class_motivos)
+        else:
+            if snapshot.get('potencialmente_puntuable') is not True:
+                result.extend(motivos or ['No cumple las reglas de candidatura capturadas.'])
+            elif snapshot.get('clasificacion') in ['Coordinación','Otra gestión']:
+                result.append('Clasificación excluida de cumplimiento salvo decisión explícita de "Aprobada y pondera" por el verificador.')
     if activity.estado=='Aprobada y no pondera':
         result.append('Aprobada pero no pondera para la meta.')
     elif activity.estado=='Validada':

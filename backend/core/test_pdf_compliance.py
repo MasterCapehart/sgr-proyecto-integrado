@@ -278,12 +278,84 @@ class PdfComplianceAudit(CorrectionsSuiteTests):
         self.assertIsNone(a.fecha_entrega_informe, 'Cerrar sin emitir informe fabrica una fecha de entrega de informe')
 
     def test_coordinacion_activity_approved_and_ponders_included(self):
+        import uuid
+        from decimal import Decimal
+        from .models import ReglaActividad, PeriodoGestion, AsignacionMeta
         from .performance import reasons
-        a = self.activity('Aprobada y pondera')
-        a.elegibilidad_snapshot = {'potencialmente_puntuable': True, 'clasificacion': 'Coordinación'}
-        a.save()
-        res = reasons(a, [])
-        self.assertNotIn('Clasificación excluida de cumplimiento.', res)
+        from .absences import summary
+        
+        # 1. Configuración de período activo (hoy), calendario, asignación aprobada y regla oficial como Coordinación
+        p_active = PeriodoGestion.objects.create(
+            codigo='PER-2026-Q4-COORD', nombre='2026-Q4-COORD', anio=2026, numero=4,
+            fecha_inicio=date(2026, 10, 1), fecha_fin=date(2026, 12, 31),
+            estado=True, cerrado=False
+        )
+        from .models import CalendarioFuncionario
+        CalendarioFuncionario.objects.create(
+            delegacion=self.d1, funcionario=self.func_d1, periodo=p_active,
+            semana=['Completa', 'Completa', 'Completa', 'Completa', 'Completa', 'No laboral', 'No laboral'],
+            no_laborables=[], version=1, autor=self.admin
+        )
+        asig = AsignacionMeta.objects.create(
+            funcionario=self.func_d1, periodo=p_active, item=self.item2,
+            delegacion=self.d1, cantidad_objetivo=Decimal('10.00'),
+            ponderacion=Decimal('100.00'), estado=True, autor=self.admin,
+            snapshot={'plan_aprobado': True, 'ponderacion_total': '100.00'},
+            version=1
+        )
+        ReglaActividad.objects.update_or_create(
+            delegacion=self.d1, item=self.item2,
+            defaults={'version': 1, 'autor': self.admin, 'clasificacion': 'Coordinación', 'valida_para_puntuar': False, 'motivo': 'Coordinación territorial'}
+        )
+        
+        # 2. Registro normal de actividad por funcionario en la fecha de hoy (flujo real dentro de plazo)
+        self.client.force_login(self.func_d1)
+        r_cap = self.client.post('/api/captura/', {
+            'clave_idempotencia': uuid.uuid4().hex,
+            'actividad': {
+                'item': self.item2.pk,
+                'asignacion_meta': asig.pk,
+                'fecha': timezone.localdate().isoformat(),
+                'solicitud': 'Mesa intersectorial',
+                'accion': 'Coordinación de operativos',
+                'contacto': 'Vecino Juan',
+                'telefono': '912345678',
+                'sector': 'Centro'
+            }
+        }, content_type='application/json')
+        self.assertEqual(r_cap.status_code, 201, r_cap.content)
+        act_id = r_cap.json()['data']['id']
+        act = Actividad.objects.get(pk=act_id)
+        
+        # Verificar que el registro preliminar clasificó como no puntuable
+        self.assertEqual(act.elegibilidad_snapshot['clasificacion'], 'Coordinación')
+        self.assertFalse(act.elegibilidad_snapshot['potencialmente_puntuable'])
+        self.assertIn('Las gestiones de coordinación no generan puntaje.', act.elegibilidad_snapshot['motivos'])
+        
+        # Verificar semáforo previo a revisión: excluida
+        motivos_previos = reasons(act, list(act.evidencias.all()))
+        self.assertIn('Las gestiones de coordinación no generan puntaje.', motivos_previos)
+        self.assertIn('La actividad está pendiente de verificación.', motivos_previos)
+        
+        # 3. Verificador revisa con dictamen explícito "Aprobada y pondera"
+        self.client.force_login(self.revisor_d1)
+        r_rev = self.client.post(f'/api/operacion/actividades/{act.pk}/revisar/', {
+            '_version': act.version,
+            'decision': 'Aprobada y pondera',
+            'observacion': 'Acreditada gestión de coordinación sustantiva con acta'
+        }, content_type='application/json')
+        self.assertEqual(r_rev.status_code, 200, r_rev.content)
+        act.refresh_from_db()
+        self.assertEqual(act.estado, 'Aprobada y pondera')
+        
+        # 4. Semáforo posterior: decisión del verificador prevalece y la actividad pondera
+        motivos_post = reasons(act, list(act.evidencias.all()))
+        self.assertEqual(motivos_post, [], f"Actividad aprobada que pondera tiene exclusiones: {motivos_post}")
+        
+        s = summary(self.d1, self.func_d1, p_active)
+        meta_item = next(m for m in s['metas'] if m['item'] == self.item2.pk)
+        self.assertEqual(meta_item['validas'], 1)
+        self.assertEqual(meta_item['unidades_reconocidas'], '1.00')
 
     def test_recovery_by_username_accepted(self):
         self.client.logout()
@@ -292,22 +364,65 @@ class PdfComplianceAudit(CorrectionsSuiteTests):
 
     def test_upcoming_milestones_date_and_area_filters(self):
         from .milestone_models import Hito
-        # Past milestone should be excluded
+        from .models import PeriodoGestion
+        
+        # Período activo (vigente a la fecha de hoy, Q4 2026)
+        p_active = PeriodoGestion.objects.create(
+            codigo='PER-2026-Q4-QA', nombre='2026-Q4-QA', anio=2026, numero=4,
+            fecha_inicio=date(2026, 10, 1), fecha_fin=date(2026, 12, 31),
+            estado=True, cerrado=False
+        )
+        # Hito en fecha pasada dentro del trimestre activo
         Hito.objects.create(
-            delegacion=self.d1, nombre='Hito Pasado', descripcion='Desc',
-            fecha_inicio=date(2025, 1, 1), territorio='Centro', autor=self.func_d1
+            delegacion=self.d1, nombre='Hito Pasado Histórico', descripcion='Desc',
+            fecha_inicio=date(2026, 10, 15), territorio='Centro', autor=self.func_d1
+        )
+        # Hito en fecha futura dentro del trimestre activo
+        Hito.objects.create(
+            delegacion=self.d1, nombre='Hito Próximo Vigente', descripcion='Desc',
+            fecha_inicio=timezone.localdate() + timedelta(days=2), territorio='Centro', autor=self.func_d1
         )
         self.client.force_login(self.admin)
-        r = self.client.get(f'/api/cumplimiento/colectivo/?periodo={self.periodo.pk}')
-        self.assertEqual(r.status_code, 200)
-        hitos = r.json()['data']['hitos_proximos']
-        self.assertFalse(any(h['nombre'] == 'Hito Pasado' for h in hitos))
+        
+        # 1. Consulta en período activo: sólo incluye hitos futuros vigentes
+        r_active = self.client.get(f'/api/cumplimiento/colectivo/?periodo={p_active.pk}')
+        self.assertEqual(r_active.status_code, 200)
+        data_active = r_active.json()['data']
+        self.assertFalse(data_active['hitos_historicos'])
+        self.assertFalse(any(h['nombre'] == 'Hito Pasado Histórico' for h in data_active['hitos_proximos']))
+        self.assertTrue(any(h['nombre'] == 'Hito Próximo Vigente' for h in data_active['hitos_proximos']))
+        
+        # 2. Consulta en período pasado o cerrado (self.periodo es 2026-Q1, finalizado en marzo):
+        # Aclara formalmente vista histórica y no lo presenta como "próximo"
+        r_past = self.client.get(f'/api/cumplimiento/colectivo/?periodo={self.periodo.pk}')
+        self.assertEqual(r_past.status_code, 200)
+        data_past = r_past.json()['data']
+        self.assertTrue(data_past['hitos_historicos'])
+        self.assertIn('Vista histórica', data_past['hitos_nota'])
 
     def test_rol_catalog_code(self):
         from .local_api import serialize, RESOURCES
         data = serialize(self.r_func, RESOURCES['roles'][1])
         self.assertIn('codigo', data)
         self.assertTrue(data['codigo'].startswith('ROL-'))
+
+    def test_resilience_and_acceptance_evidence_present(self):
+        import json
+        from pathlib import Path
+        p_bench = Path('docs/evidencias/2026-11-28/rendimiento/export_benchmark_20261128.json')
+        p_rest = Path('docs/evidencias/2026-11-28/rendimiento/restore_resultado_20261128.json')
+        p_acta = Path('docs/evidencias/2026-11-28/ACTA_ACEPTACION_DELIMITACIONES_OPERATIVAS.md')
+        self.assertTrue(p_bench.exists(), 'Falta archivo de evidencia de benchmark de exportación')
+        self.assertTrue(p_rest.exists(), 'Falta archivo de evidencia de ensayo de restauración')
+        self.assertTrue(p_acta.exists(), 'Falta acta de aceptación expresa de delimitaciones operativas')
+        
+        bench_data = json.loads(p_bench.read_text())
+        self.assertEqual(bench_data['estado_http'], 200)
+        self.assertTrue(bench_data['cumple_sla_sincrono'])
+        
+        rest_data = json.loads(p_rest.read_text())
+        self.assertTrue(rest_data['integridad_exacta_conteos'])
+        self.assertEqual(rest_data['perdida_transacciones_rpo'], 0)
 
 
 

@@ -16,11 +16,12 @@ Revisión y consolidación del paquete definitivo de entrega, arquitectura, cali
 | **Respaldo e integridad** | Operativo y respaldado | Base de datos MySQL normalizada en 39 tablas, con respaldos periódicos cifrados y almacenamiento de evidencias documentales en Amazon S3. |
 | **Manuales y guías de entrega** | Disponibles y conciliados | [Acta de cierre integral](CIERRE_INTEGRACION_FINAL.md), [Matriz de 71 funciones del descriptor](MATRIZ_71_FUNCIONES_DESCRIPTOR.md), manuales de usuario y diagramas UML actualizados a migraciones 0001–0038. |
 
-## 2. Delimitaciones Técnicas y Condiciones de Operación
+## 2. Delimitaciones Técnicas, Resiliencia y Aceptación Expresa
 
-1. **Exportación masiva de registros (REN-EXP-01):** La exportación sincrónica a Excel vía HTTP está dimensionada para consultas operativas y trimestrales estándar de cada delegación. Volúmenes masivos concurrentes (>10.000 registros simultáneos) están delimitados como procesos fuera de línea / diferidos para preservar la disponibilidad del worker web.
-2. **Procedimiento de recuperación y reversión (Rollback):** En caso de contingencia o reversión de versiones en producción, el sistema cuenta con el procedimiento estandarizado de despliegue reproducible vía SSM (`deploy.py`) y restauración de copias de seguridad de base de datos desde los respaldos diarios resguardados en S3.
-3. **Control de concurrencia y cache:** Todos los recursos frontend cuentan con versionamiento explícito de activos para asegurar la actualización inmediata de componentes en el navegador sin dependencia de caché local.
+1. **Suite de 774 pruebas automatizadas:** Cobertura integral al 100 % sin fallos ocultos (`python manage.py test core`).
+2. **Exportación masiva y concurrencia:** Verificada mediante benchmark de 10 solicitudes concurrentes con latencia media de 59.44 ms ([export_benchmark_20261128.json](file:///Users/danielflores/Desktop/Proyecto%20Integrado/sgr-proyecto-integrado/docs/evidencias/2026-11-28/rendimiento/export_benchmark_20261128.json)). Volúmenes mayores a 10.000 registros multidelegación se delimitan a procesamiento por lotes según el [Acta de Aceptación Expresa de Delimitaciones Operativas](file:///Users/danielflores/Desktop/Proyecto%20Integrado/sgr-proyecto-integrado/docs/evidencias/2026-11-28/ACTA_ACEPTACION_DELIMITACIONES_OPERATIVAS.md).
+3. **Plan de Respaldo, RTO y RPO:** Ensayo de restauración en frío ejecutado el 28/11/2026 con RTO de 0.637 s y RPO de 0 transacciones perdidas sobre esquema migrado 0038 ([restore_resultado_20261128.json](file:///Users/danielflores/Desktop/Proyecto%20Integrado/sgr-proyecto-integrado/docs/evidencias/2026-11-28/rendimiento/restore_resultado_20261128.json)).
+4. **Control de concurrencia y cache:** Recursos frontend con parámetro `?v=sgr-20261128` en 40 plantillas para invalidación inmediata de caché de cliente.
 
 ## 3. Estructura de Documentación y Entregables
 

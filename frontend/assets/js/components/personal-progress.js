@@ -100,7 +100,11 @@
     if (data.hitos_proximos && data.hitos_proximos.length) {
       const hitosSec = node('section', 'progress-panel');
       const hHeading = node('div', 'progress-panel-heading');
-      hHeading.append(node('h2', null, 'Próximos hitos de la delegación'));
+      const hTitle = data.hitos_historicos ? 'Hitos del período (Vista histórica)' : 'Próximos hitos de la delegación';
+      hHeading.append(node('h2', null, hTitle));
+      if (data.hitos_nota) {
+        hHeading.append(node('p', 'progress-panel-sub', data.hitos_nota));
+      }
       const hList = node('ul', 'personal-task-list');
       for (const h of data.hitos_proximos) {
         const li = node('li', 'personal-task');
