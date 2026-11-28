@@ -114,3 +114,53 @@ class PdfComplianceAudit(CorrectionsSuiteTests):
         self.assertEqual(caso['estado_general'], 'Cerrado')
         self.assertIn('Cierre', caso['resultado'])
         self.assertEqual(caso['fecha_cierre'], '2026-01-15')
+
+    def make_case(self, text):
+        from .models import Atencion, TipoAtencion, SubAtencion
+        from .excel_api import case_summary
+        t = TipoAtencion.objects.create(codigo='AUD-SOC', nombre='Prueba Social')
+        sub = SubAtencion.objects.create(codigo='AUD-SUB', nombre='Orientación', tipo_atencion=t)
+        a = Atencion.objects.create(
+            folio='AUD-CASE', solicitante='Persona ficticia', tipo_atencion=t, sub_atencion=sub,
+            descripcion='Atención en curso', delegacion=self.d1, usuario=self.func_d1,
+            caso_social='AUD-CASE', numero_gestion=1, tipo_gestion='Seguimiento', gestion_realizada=text
+        )
+        return case_summary([a])
+
+    def test_case_not_closed_by_negated_closure(self):
+        result = self.make_case('No corresponde cierre; el caso sigue en seguimiento.')
+        self.assertNotEqual(result['estado_general'], 'Cerrado', 'Una negación del cierre provoca cierre automático por palabra clave')
+
+    def test_case_not_closed_by_pending_benefit(self):
+        result = self.make_case('Usuario sigue sin beneficio; continúa en evaluación y con antecedentes pendientes.')
+        self.assertNotEqual(result['estado_general'], 'Cerrado', 'Caso pendiente cerrado por mencionar sin beneficio')
+
+    def test_evolution_respects_area_filter(self):
+        from .models import Cargo, Usuario
+        ca = Cargo.objects.create(codigo='AUD-A', nombre='Cargo A', area='Área A')
+        cb = Cargo.objects.create(codigo='AUD-B', nombre='Cargo B', area='Área B')
+        self.func_d1.cargo = ca
+        self.func_d1.save()
+        other = Usuario.objects.create_user('audit-other', delegacion=self.d1, rol=self.r_func, cargo=cb)
+        for u in [self.func_d1, other]:
+            Actividad.objects.create(autor=u, delegacion=self.d1, item=self.item2, fecha=date(2026, 2, 10), solicitud='Prueba', accion='Gestión', sector='Centro', estado='Aprobada y pondera')
+        self.client.force_login(self.admin)
+        r = self.client.get('/api/cumplimiento/colectivo/', {'periodo': self.periodo.pk, 'area': 'Área A'})
+        self.assertEqual(r.status_code, 200, r.content)
+        count = sum(x['actividades_ponderadas'] for x in r.json()['data']['evolucion_trimestral'])
+        self.assertEqual(count, 1, 'La evolución incluye actividades de un área excluida por el filtro seleccionado')
+
+    def test_compliance_export_includes_area_filter(self):
+        from openpyxl import load_workbook
+        from io import BytesIO
+        from .models import Cargo
+        ca = Cargo.objects.create(codigo='AUD-A2', nombre='Cargo A2', area='Área A')
+        self.func_d1.cargo = ca
+        self.func_d1.save()
+        self.client.force_login(self.admin)
+        r = self.client.get(f'/api/cumplimiento/colectivo/?periodo={self.periodo.pk}&area=Área+A&export=1')
+        self.assertEqual(r.status_code, 200, r.content)
+        w = load_workbook(BytesIO(r.content), data_only=True)
+        values = [str(v) for row in w.active.iter_rows(values_only=True) for v in row if v is not None]
+        self.assertIn('Área A', values, 'El reporte XLSX exportado no incluye el área filtrada')
+

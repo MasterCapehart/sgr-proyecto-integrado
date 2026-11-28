@@ -103,7 +103,13 @@ La exposición del equipo cubre los 8 aspectos de la rúbrica de evaluación:
 2. **Solución propuesta (10 pts):** Sistema web institucional con Django + MySQL + Frontend Vanilla JS modular. Tubo de trabajo colaborativo, expediente social, cartas y semáforo trimestral.
 3. **Gestión y factibilidad (15 pts):** Planificación en 90 tareas, asignación por integrante (DF: 58, DA: 16, MT: 16), control de dependencias, factibilidad técnica y operativa demostrada.
 4. **Diseño técnico (15 pts):** Arquitectura cliente-servidor REST, modelos normalizados en MySQL, control transaccional `select_for_update`, idempotencia y auditoría de eventos.
-5. **Calidad y resultados (15 pts):** 732 pruebas automatizadas con 100 % de éxito, 0 defectos ocultos, validación en vivo en AWS EC2 con respaldo cifrado en S3.
+5. **Calidad y resultados (15 pts):** 764 pruebas automatizadas con 100 % de éxito, 0 defectos ocultos, validación en vivo en AWS EC2 con respaldo cifrado en S3.
+
+### 5.1 Conciliación de Auditoría Final y Ajustes de Calidad
+1. **Cierre de casos sociales por tipificación explícita:** Se eliminó la evaluación por palabras clave en el texto libre de observaciones (`gestion_realizada`), evitando falsos positivos cuando un funcionario describe seguimientos o evaluaciones pendientes. El cierre requiere fecha de beneficio entregado o un tipo de gestión estandarizado de cierre en `tipo_gestion`.
+2. **Filtro de área en evolución trimestral:** La agregación semanal de actividades aprobadas que ponderan respeta estrictamente el conjunto de funcionarios del área seleccionada (`autor__in=people`).
+3. **Consistencia de exportación XLSX:** El botón de descarga en el módulo colectivo traslada el parámetro `&area=` activo, incorporando la identificación del área en el encabezado del archivo exportado.
+4. **Alineación de promedio diario:** Se armonizó el cálculo del backend con el texto explicativo de la interfaz, dividiendo las actividades registradas entre los días efectivamente transcurridos a la fecha en el período seleccionado.
 6. **Conclusiones y aporte (10 pts):** Estandarización de procesos municipales, rendición de cuentas transparente, protección de datos ciudadanos y soporte a la toma de decisiones.
 7. **Comunicación y dominio (5 pts):** Participación coordinada de los tres integrantes con distribución por fortalezas técnicas.
 8. **Preguntas de comisión (20 pts):** Respaldo completo de código fuente, diagramas de clases, matriz de permisos y bitácora de pruebas reproducibles.

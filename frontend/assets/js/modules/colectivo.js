@@ -30,7 +30,9 @@
 
   const actions=el('div','collective-actions');actions.style.margin='20px 0';
   const btnExport=el('a','btn btn-secondary','📥 Descargar reporte de cumplimiento (XLSX)');
-  btnExport.href='/api/cumplimiento/colectivo/?periodo='+periodId+'&export=1';
+  const exportParams=new URLSearchParams({periodo:periodId,export:'1'});
+  if(r.area)exportParams.set('area',r.area);
+  btnExport.href='/api/cumplimiento/colectivo/?'+exportParams.toString();
   btnExport.style.display='inline-block';btnExport.style.padding='8px 16px';btnExport.style.backgroundColor='#AD0000';btnExport.style.color='#fff';btnExport.style.borderRadius='4px';btnExport.style.textDecoration='none';btnExport.style.fontWeight='bold';
   actions.append(btnExport);target.append(actions);
 
