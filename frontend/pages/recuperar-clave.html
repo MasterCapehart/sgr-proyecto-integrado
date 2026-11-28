@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Recuperar contraseña · SGR</title>
-  <link rel="stylesheet" href="../assets/css/styles.css?v=incremento-20261114">
-<link rel="stylesheet" href="../assets/css/mockups.css?v=incremento-20261114">
-<link rel="stylesheet" href="../assets/css/operacion.css?v=incremento-20261114">
+  <link rel="stylesheet" href="../assets/css/styles.css?v=sgr-20261128">
+<link rel="stylesheet" href="../assets/css/mockups.css?v=sgr-20261128">
+<link rel="stylesheet" href="../assets/css/operacion.css?v=sgr-20261128">
 </head>
 <body data-page="recovery" data-base-path="../">
   <a class="skip-link" href="#recovery-form">Saltar al formulario</a>
@@ -35,12 +35,12 @@
 
         <form id="recovery-form" novalidate>
           <div class="field">
-            <label for="email">Correo institucional asociado a tu cuenta <span class="required" aria-hidden="true">*</span></label>
-            <input type="email" id="email" name="email" autocomplete="email" placeholder="ej. usuario@laserena.cl" required aria-required="true">
+            <label for="email">Correo institucional o nombre de usuario asociado a tu cuenta <span class="required" aria-hidden="true">*</span></label>
+            <input type="text" id="email" name="email" autocomplete="username" placeholder="ej. usuario@laserena.cl o nombre.usuario" required aria-required="true">
           </div>
 
           <div class="notice" style="margin-bottom: 24px; font-size: 13px;">
-            Si el correo está registrado en el sistema, recibirás un código de 6 dígitos. La respuesta no revela la existencia de otras cuentas por seguridad.
+            Si el usuario o correo está registrado en el sistema, recibirás un código de 6 dígitos en tu cuenta de correo asociada. La respuesta no revela la existencia de otras cuentas por seguridad.
           </div>
 
           <button type="submit" class="button primary" id="btn-recovery">Enviar código de verificación →</button>
@@ -55,11 +55,11 @@
     </section>
   </div>
 
-  <script defer src="../assets/vendor/sweetalert2.min.js?v=incremento-20261114"></script>
-  <script defer src="../assets/js/api-local.js?v=incremento-20261114"></script>
-<script defer src="../assets/js/modules/borradores.js?v=incremento-20261114"></script>
-<script defer src="../assets/js/components/layout.js?v=menu-semaforo-20261116"></script>
-  <script defer src="../assets/js/modules/recuperacion.js?v=incremento-20261114"></script>
-  <script defer src="../assets/js/app.js?v=incremento-20261114"></script>
+  <script defer src="../assets/vendor/sweetalert2.min.js?v=sgr-20261128"></script>
+  <script defer src="../assets/js/api-local.js?v=sgr-20261128"></script>
+<script defer src="../assets/js/modules/borradores.js?v=sgr-20261128"></script>
+<script defer src="../assets/js/components/layout.js?v=sgr-20261128"></script>
+  <script defer src="../assets/js/modules/recuperacion.js?v=sgr-20261128"></script>
+  <script defer src="../assets/js/app.js?v=sgr-20261128"></script>
 </body>
 </html>

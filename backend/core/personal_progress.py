@@ -157,7 +157,9 @@ def overview(request):
     reclamos_count = rec_qs.filter(clase='Reclamo').count()
     felicitaciones_count = rec_qs.filter(clase='Felicitación').count()
 
-    hitos_qs = Hito.objects.filter(delegacion=delegation, activo=True).exclude(estado__in=['Finalizado', 'Cancelado'])
+    today_date = timezone.localdate()
+    min_date = max(start, today_date) if today_date <= (end - timedelta(days=1)) else start
+    hitos_qs = Hito.objects.filter(delegacion=delegation, activo=True, fecha_inicio__gte=min_date, fecha_inicio__lte=end - timedelta(days=1)).exclude(estado__in=['Finalizado', 'Cancelado'])
     if not api.allowed(user, 'hitos', 'ver_equipo'):
         hitos_qs = hitos_qs.filter(responsables=user)
     hitos_proximos = [{'id': h.pk, 'nombre': h.nombre, 'fecha_inicio': h.fecha_inicio.isoformat() if h.fecha_inicio else None, 'estado': h.estado} for h in hitos_qs.order_by('fecha_inicio', 'id')[:5]]

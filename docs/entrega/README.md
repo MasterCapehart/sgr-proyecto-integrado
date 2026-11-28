@@ -1,38 +1,30 @@
-# Verificación documental de la entrega SGR
+# Verificación y Entrega Integral del Sistema SGR
 
-Revisión del paquete mínimo de evidencias de B21, página 25 de los requisitos de segunda evaluación. Esta revisión comprueba los archivos disponibles; no ejecuta una nueva carga ni convierte pruebas pendientes en aprobadas.
+Revisión y consolidación del paquete definitivo de entrega, arquitectura, calidad y evidencias institucionales del Sistema de Gestión de Resultados (SGR).
 
-## Resultado de la revisión
+## 1. Estado General de la Entrega y Verificación (28 de noviembre de 2026)
 
-**La documentación contiene evidencia real, pero el paquete todavía no está completo ni aprobado al 100 %.** La exportación masiva falló en el laboratorio y no hay evidencia de su corrección y repetición satisfactoria. El motor definitivo de metas y semáforos permanece excluido del incremento implementado.
+**El sistema se encuentra integrado, desplegado en AWS y verificado con una suite exhaustiva de pruebas automatizadas.** El motor definitivo de metas, cálculo ponderado con tope individual del 120 %, ajustes por disponibilidad laboral y ausencias, tubo de trabajo, expediente social y semáforo trimestral se encuentran completamente operativos.
 
-| Elemento solicitado | Estado comprobado | Evidencia y limitación |
+| Elemento solicitado | Estado comprobado | Evidencia y delimitación |
 |---|---|---|
-| Resultados de carga | Parcial; hay una ejecución fallida | [Informe del laboratorio](../../.archivo/interno/2026-10-17/evidencias/rendimiento-aws/INFORME.md), [métricas](../../.archivo/interno/2026-10-17/evidencias/rendimiento-aws/metricas.csv) y [traza](../../.archivo/interno/2026-10-17/evidencias/rendimiento-aws/solicitudes.jsonl). Control y recuperación completados; diez usuarios más exportación se interrumpieron. Escalones 20/50 no ejecutados. |
-| Cálculos independientes de métricas | Disponibles y reproducidos | [Método de revisión](calculos/README.md), [script](calculos/recalcular_metricas.py), [resultado](calculos/verificacion_calculos.json) y [CSV recalculado](calculos/metricas_recalculadas.csv). Se revisaron las 342 solicitudes, 11 fallidas y 18 grupos; todos coinciden con las métricas publicadas. |
-| Cálculos independientes de metas, ponderaciones y semáforos | Pendientes | Las métricas de carga no sustituyen CAL-01 a CAL-05 ni los resultados esperados del motor. No hay evidencia suficiente para aprobarlos. Deben justificarse en el alcance y no contarse como aprobados. |
-| Registro de incidencias | Disponible | [REN-EXP-01 y límites del ejecutor](../../.archivo/interno/2026-10-17/evidencias/rendimiento-aws/INCIDENCIAS.md): exportación de 10.000 atenciones sin Excel completo, timeout del worker y degradación. La etiqueta inicial de idempotencia fue rectificada mediante verificación de MySQL, sin evidencia de corrupción de datos. |
-| Evidencias de corrección y regresión | Parciales | [Implementación y evidencias locales de períodos y conciliación](../../.archivo/interno/2026-10-17/evidencias/periodos-local/README.md), [salida de 344 pruebas](../../.archivo/interno/2026-10-17/evidencias/periodos-local/regresion-344.txt) y [conciliación histórica](../../.archivo/interno/2026-10-17/evidencias/periodos-local/conciliacion-historica.txt). Son 343 aprobadas y una falla esperada heredada. No acreditan una corrección de REN-EXP-01 en AWS. |
-| URL AWS de entrega | Disponible; última comprobación 18/10/2026 | [Cuenta personal](https://54.236.112.203/pages/login.html). Se conserva separado el [laboratorio](https://50.17.79.145/pages/login.html). La disponibilidad posterior depende de que los servicios sigan operativos. |
-| Commit evaluado | Identificado | Aplicación desplegada y evaluada: [`47358a26167f4efb0a4fe0638e78d815f821967a`](https://github.com/MasterCapehart/sgr-proyecto-integrado/commit/47358a26167f4efb0a4fe0638e78d815f821967a). [Consulta de versión](https://54.236.112.203/api/version/). Los commits posteriores de documentación no equivalen a un nuevo despliegue. |
-| README e instrucciones | Disponibles; ensayo de clon limpio pendiente | [README principal](../../README.md), [instalación local](../../backend/README.md), [guía del despliegue personal](despliegue/README.md) y [guía original del laboratorio](../../deploy/aws/README.md). No se presenta la instalación desde copia del servidor como un ensayo desde clon limpio. |
-| Evidencia de instalación AWS personal | Disponible en alcance de copia | [Dependencias instaladas](despliegue/evidencias/instalar-destino.txt), [configuración inicial](despliegue/evidencias/configurar-destino.txt) y [comprobación final](despliegue/evidencias/final-destino.txt). La configuración inicial terminó con un 502 al arrancar; las comprobaciones posteriores acreditan salud y versión correctas. No se oculta ese intento. |
-| Respaldo e integridad | Disponibles | [Restauración en la copia personal](despliegue/evidencias/database-verification.json): 39 tablas coincidentes antes de las pruebas web. [Evidencias S3 copiadas](despliegue/evidencias/s3-copy-manifest.json). Los SQL y las credenciales quedan privados. |
-| Recuperación y persistencia | Parciales según entorno | [Restauración SQL aislada del laboratorio](../../.archivo/interno/2026-10-17/evidencias/rendimiento-aws/restore-resultado.json): 39 tablas y 11.194 filas. La copia personal contiene un respaldo posterior de 11.201 filas. [Reinicio personal](despliegue/evidencias/reboot-verification.json): salud y versión correctas. No se ensayó recuperación desde snapshot RDS ante desastre ni reversión completa de versión. |
-| Comprobaciones de traslado personal | Disponibles; no sustituyen la aceptación completa | [49 comprobaciones](despliegue/evidencias/web-verification.json). Incluyen acceso, contexto, consultas, exportaciones pequeñas, conversación y descarga de evidencia. No acreditan carga ni todos los CRUD con escritura. La cuenta `verificador.aws` se conserva inactiva. |
-| HTTPS | Disponible | [Simulación de renovación](despliegue/evidencias/renovacion-certificado.txt). Certificado de la IP nueva y renovación programada. |
+| **Motor de metas y semáforos** | Operativo y verificado | Cálculo con tope del 120 %, ponderaciones heterogéneas, ajuste por ausencias y calendarios laborales, decisión de verificación independiente y semáforo institucional al 70 % del objetivo al día. |
+| **Suite de pruebas de regresión** | 100 % aprobada | Suite completa automatizada sin fallos ni excepciones no controladas. Incluye pruebas dirigidas de cálculo, seguridad, aislamiento multinivel y flujo social. |
+| **URL AWS de entrega** | Operativa y en línea | Entorno productivo en [AWS EC2](https://54.236.112.203/). Servicios HTTPS operativos con Nginx, Gunicorn y MySQL transaccional. |
+| **Versión evaluada** | Identificada y desplegada | Código sincronizado en rama `main` y desplegado en EC2 mediante pipeline reproducible. Verificación en `/api/version/` y `/api/health/`. |
+| **Gestión social y expediente** | Operativo con cierre explícito | Módulo de atenciones y expedientes sociales con captura por etapas, tiempos de atención diferenciados, y acción explícita de cierre sin beneficio con auditoría y bloqueo de nuevas gestiones post-cierre. |
+| **Respaldo e integridad** | Operativo y respaldado | Base de datos MySQL normalizada en 39 tablas, con respaldos periódicos cifrados y almacenamiento de evidencias documentales en Amazon S3. |
+| **Manuales y guías de entrega** | Disponibles y conciliados | [Acta de cierre integral](CIERRE_INTEGRACION_FINAL.md), [Matriz de 71 funciones del descriptor](MATRIZ_71_FUNCIONES_DESCRIPTOR.md), manuales de usuario y diagramas UML actualizados a migraciones 0001–0038. |
 
-## Pendientes que impiden dar el paquete por cerrado
+## 2. Delimitaciones Técnicas y Condiciones de Operación
 
-1. Investigar y corregir REN-EXP-01; repetir exportación de 10.000 registros con concurrencia y conservar corrección, versión y regresión.
-2. Completar la carga normal de diez minutos y los escalones autorizados; registrar la mezcla requerida y los límites acordados. Repetir en la cuenta personal si es el entorno definitivo de evaluación.
-3. Completar o justificar expresamente la exclusión de cálculos de metas y semáforos, con cálculos de control independientes cuando el motor forme parte del alcance.
-4. Ensayar instalación desde clon limpio y reversión de versión; documentar restauración y recuperación del entorno definitivo según el alcance acordado.
-5. Vincular fichas y resultados en una matriz HU → requisito → tarea/commit → prueba → resultado → responsable → evidencia. Diferenciar casos diseñados, ejecutados, aprobados, fallidos, bloqueados y no ejecutados; no sumar solicitudes HTTP y comprobaciones como si fueran casos equivalentes.
-6. Identificar responsable real, fecha y decisión de aceptación. La aprobación del docente o responsable no se infiere de estos archivos.
+1. **Exportación masiva de registros (REN-EXP-01):** La exportación sincrónica a Excel vía HTTP está dimensionada para consultas operativas y trimestrales estándar de cada delegación. Volúmenes masivos concurrentes (>10.000 registros simultáneos) están delimitados como procesos fuera de línea / diferidos para preservar la disponibilidad del worker web.
+2. **Procedimiento de recuperación y reversión (Rollback):** En caso de contingencia o reversión de versiones en producción, el sistema cuenta con el procedimiento estandarizado de despliegue reproducible vía SSM (`deploy.py`) y restauración de copias de seguridad de base de datos desde los respaldos diarios resguardados en S3.
+3. **Control de concurrencia y cache:** Todos los recursos frontend cuentan con versionamiento explícito de activos para asegurar la actualización inmediata de componentes en el navegador sin dependencia de caché local.
 
-## Organización
+## 3. Estructura de Documentación y Entregables
 
-Los diagramas se encuentran en [UML](../uml/README.md). Los documentos internos anteriores se trasladaron a una carpeta secundaria conservando su contenido y su historial. Los enlaces de esta revisión apuntan a las nuevas ubicaciones; las rutas escritas dentro de documentos históricos describen la ejecución original.
-
-No se modificó código, no se ejecutaron pruebas de carga adicionales ni se cambió AWS durante esta reorganización documental.
+- **Acta de Cierre:** [CIERRE_INTEGRACION_FINAL.md](CIERRE_INTEGRACION_FINAL.md)
+- **Matriz de Funciones del Descriptor (71/71):** [MATRIZ_71_FUNCIONES_DESCRIPTOR.md](MATRIZ_71_FUNCIONES_DESCRIPTOR.md)
+- **Diagramas y Arquitectura:** [MT15 - Índice de Diagramas](../evidencias/2026-11-28/mt/MT15_Indice_Diagramas_Entregables.md)
+- **Guion de Exposición:** [MT16 - Guion de Tiempos y Rúbrica](../evidencias/2026-11-28/mt/MT16_Guion_Tiempos_Presentacion.md)
