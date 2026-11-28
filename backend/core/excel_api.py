@@ -90,8 +90,9 @@ def case_summary(records):
     beneficio = latest('fecha_entrega_beneficio')
     informe = latest('fecha_entrega_informe')
     realizada = latest('fecha_visita_realizada')
-    cierre_keywords = ['cierre', 'concluido', 'finalizado', 'terminado', 'no procede', 'rechazado', 'desistido', 'sin beneficio']
-    is_closed_by_gestion = any(any(kw in (r.tipo_gestion or '').lower() or kw in (r.gestion_realizada or '').lower() for kw in cierre_keywords) for r in rows)
+    cierre_keywords = ['cierre', 'concluido', 'finalizado', 'terminado', 'no procede', 'rechazado', 'desistido']
+    closing_r = next((r for r in reversed(rows) if any(kw in (r.tipo_gestion or '').lower() for kw in cierre_keywords)), None)
+    is_closed_by_gestion = closing_r is not None
 
     if beneficio:
         estado_general = 'Cerrado'
@@ -99,8 +100,7 @@ def case_summary(records):
         fecha_cierre = beneficio
     elif is_closed_by_gestion:
         estado_general = 'Cerrado'
-        closing_r = next((r for r in reversed(rows) if any(kw in (r.tipo_gestion or '').lower() or kw in (r.gestion_realizada or '').lower() for kw in cierre_keywords)), rows[-1])
-        resultado = closing_r.tipo_gestion if (closing_r.tipo_gestion and any(kw in closing_r.tipo_gestion.lower() for kw in cierre_keywords)) else (closing_r.gestion_realizada or 'Caso social cerrado')
+        resultado = closing_r.tipo_gestion or 'Caso social cerrado'
         closing_date = closing_r.fecha_entrega_informe or closing_r.fecha_visita_realizada or timezone.localtime(closing_r.fecha_registro).date()
         fecha_cierre = closing_date.isoformat() if hasattr(closing_date, 'isoformat') else str(closing_date)
     elif informe or realizada:

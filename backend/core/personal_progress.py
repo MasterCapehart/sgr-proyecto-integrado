@@ -146,7 +146,8 @@ def overview(request):
     last_act = activities.order_by('-fecha', '-id').first() if activities is not None else None
     ultimo_registro = dict(id=last_act.pk, fecha=last_act.fecha.isoformat(), solicitud=last_act.solicitud) if last_act else None
     act_count = month_data.get('activities') or 0
-    promedio_diario = round(act_count / days, 2) if days else 0
+    elapsed_days = min(days, max(1, (today - start).days + 1)) if today >= start else 0
+    promedio_diario = round(act_count / elapsed_days, 2) if elapsed_days > 0 else 0
 
     from .matrix_models import Reclamo
     from .milestone_models import Hito

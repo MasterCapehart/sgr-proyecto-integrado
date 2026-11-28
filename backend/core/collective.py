@@ -97,7 +97,10 @@ def overview(request):
         cur=period.fecha_inicio
         while cur<=period.fecha_fin:
             n_cur=min(cur+timedelta(days=6),period.fecha_fin)
-            cnt=Actividad.objects.filter(delegacion=delegation,fecha__gte=cur,fecha__lte=n_cur,estado='Aprobada y pondera').count()
+            if period.cerrado:
+                cnt=Actividad.objects.filter(delegacion=delegation,fecha__gte=cur,fecha__lte=n_cur,estado='Aprobada y pondera').count()
+            else:
+                cnt=Actividad.objects.filter(delegacion=delegation,autor__in=people,fecha__gte=cur,fecha__lte=n_cur,estado='Aprobada y pondera').count() if people else 0
             evolucion.append({'rango':f'{cur.isoformat()} a {n_cur.isoformat()}','actividades_ponderadas':cnt})
             cur=n_cur+timedelta(days=1)
 
@@ -116,7 +119,10 @@ def overview(request):
             from django.utils import timezone
             wb=Workbook();ws=wb.active;ws.title='Cumplimiento Colectivo'
             ws.append(['Reporte Oficial de Cumplimiento de Metas'])
-            ws.append(['Delegación',delegation.nombre,'Trimestre',period.nombre])
+            header_row=['Delegación',delegation.nombre,'Trimestre',period.nombre]
+            if area:
+                header_row.extend(['Área', area])
+            ws.append(header_row)
             ws.append(['Fecha y hora de generación', timezone.localtime(timezone.now()).strftime('%Y-%m-%d %H:%M:%S')])
             ws.append(['Usuario solicitante', request.user.get_full_name() or request.user.username])
             ws.append(['Cumplimiento del Equipo',f"{data.get('cumplimiento') or 'Sin evaluación'} %",'Semáforo',data.get('semaforo')])

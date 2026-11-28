@@ -87,7 +87,7 @@
     const extraGrid = node('section', 'personal-metrics');
     extraGrid.setAttribute('aria-label', 'Indicadores mínimos de desempeño');
     if (data.promedio_diario !== undefined) {
-      extraGrid.append(metric('Promedio diario de actividades', number(data.promedio_diario), 'Actividades registradas en el período divididas por los días transcurridos.'));
+      extraGrid.append(metric('Promedio diario de actividades', number(data.promedio_diario), 'Actividades registradas en el período divididas por los días transcurridos a la fecha.'));
     }
     if (data.ultimo_registro) {
       extraGrid.append(metric('Último registro', data.ultimo_registro.fecha, data.ultimo_registro.solicitud || 'Actividad registrada', 'pages/desempeno.html?registro=' + data.ultimo_registro.id));
