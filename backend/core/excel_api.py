@@ -38,8 +38,62 @@ def derivation(request,pk):
         return api.ok(domain.representation(obj))
     except (ValidationError,ValueError,TypeError):return api.error('Datos de derivación inválidos.')
 
-@require_http_methods(['GET'])
+@require_http_methods(['POST'])
+def close_case(request,code):
+    if not request.user.is_authenticated or not request.user.is_active:return api.error('Inicia sesión.',401)
+    if not (api.allowed(request.user,'atenciones','editar') or api.allowed(request.user,'atenciones','crear')):return api.error('No tienes permiso para cerrar expedientes sociales.',403)
+    d=api.active_delegation(request)
+    if not d:return api.error('Selecciona una delegación autorizada.',403)
+    try:
+        data=api.body(request)
+        with transaction.atomic():
+            records=Atencion.objects.select_for_update().filter(caso_social=code.upper()).order_by('numero_gestion','id')
+            if not records.exists():return api.error('Expediente social no encontrado.',404)
+            first=records.first()
+            if first.delegacion_id!=d.pk and first.delegacion_responsable_id!=d.pk:return api.error('No tienes autorización para cerrar un expediente de otra delegación.',403)
+            summary=case_summary(records)
+            if summary['estado_general']=='Cerrado':return api.error('El expediente ya se encuentra cerrado.',409)
+            last=records.last()
+            if '_version' in data and data['_version'] is not None:
+                expected_versions=[records.count(),last.pk]
+                if data['_version'] not in expected_versions:return api.error('Conflicto de concurrencia: el expediente fue actualizado por otro usuario.',409)
+            fecha_cierre_str=str(data.get('fecha_cierre') or timezone.localdate().isoformat()).strip()
+            try:
+                from datetime import date
+                fecha_cierre=date.fromisoformat(fecha_cierre_str[:10])
+            except (ValueError,TypeError):return api.error('Fecha de cierre inválida. Usa formato AAAA-MM-DD.',400)
+            if fecha_cierre>timezone.localdate():return api.error('La fecha de cierre no puede estar en el futuro.',400)
+            dates=[d for d in [first.fecha_visita_realizada,first.fecha_visita,timezone.localtime(first.fecha_registro).date()] if d is not None]
+            ingreso_date=min(dates) if dates else timezone.localdate()
+            if fecha_cierre<ingreso_date:return api.error('La fecha de cierre no puede ser anterior al ingreso del caso.',400)
+            closed=domain.check_closed_quarter(fecha_cierre)
+            if closed:return api.error(f'El trimestre {closed.nombre} está cerrado. Se requiere reapertura autorizada para cerrar el expediente.',400)
+            resultado=(data.get('resultado') or '').strip()
+            motivo=(data.get('motivo') or '').strip()
+            if not resultado and not motivo:return api.error('Indica el resultado o motivo del cierre.',400)
+            final_resultado=resultado or motivo
+            if not any(kw in final_resultado.lower() for kw in ['cierre','concluido','finalizado','terminado','no procede','rechazado','desistido']):
+                final_resultado=f'Cierre de caso: {final_resultado}'
+            before_state=case_summary(records)
+            snap=dict(last.elegibilidad_snapshot or {})
+            cierre_info={'cerrado':True,'fecha_cierre':fecha_cierre.isoformat(),'resultado':final_resultado,'motivo':motivo or final_resultado,'usuario':request.user.username,'usuario_nombre':request.user.get_full_name() or request.user.username,'cerrado_en':timezone.now().isoformat()}
+            snap['cierre']=cierre_info
+            last.elegibilidad_snapshot=snap
+            last.tipo_gestion=final_resultado
+            if not last.fecha_entrega_informe:last.fecha_entrega_informe=fecha_cierre
+            last.save()
+            after_records=Atencion.objects.filter(caso_social=code.upper()).order_by('numero_gestion','id')
+            after_state=case_summary(after_records)
+            import json
+            safe_before=json.loads(json.dumps(before_state,default=str))
+            safe_after=json.loads(json.dumps(after_state,default=str))
+            api.record_event(request,'casos-sociales',last.pk,'cerrar_sin_beneficio',safe_before,safe_after)
+        return api.ok(after_state,message='Expediente social cerrado exitosamente sin entrega de beneficio.')
+    except (ValidationError,ValueError,TypeError) as ex:return api.error(str(ex),400)
+
+@require_http_methods(['GET','POST'])
 def cases(request,code=None):
+    if request.method=='POST' and code:return close_case(request,code)
     denied=domain.gate(request,'atenciones','ver')
     if denied:return denied
     d=api.active_delegation(request)
@@ -48,7 +102,12 @@ def cases(request,code=None):
         records=qs.filter(caso_social=code.upper()).order_by('numero_gestion','id')
         first=records.first()
         if first is None:return api.error('Expediente no encontrado.',404)
-        return api.ok({'codigo':first.caso_social,'solicitante':first.solicitante,'rut_solicitante':records.exclude(rut_solicitante='').values_list('rut_solicitante',flat=True).first() or '', 'telefono_solicitante':records.exclude(telefono_solicitante='').values_list('telefono_solicitante',flat=True).last() or '','gestiones':[api.serialize(o,api.RESOURCES['atenciones'][1]) for o in records]})
+        summary=case_summary(records)
+        cierre_info=None
+        for r in reversed(records):
+            snap=getattr(r,'elegibilidad_snapshot',{}) or {}
+            if isinstance(snap,dict) and snap.get('cierre'):cierre_info=snap['cierre'];break
+        return api.ok({'codigo':first.caso_social,'solicitante':first.solicitante,'rut_solicitante':records.exclude(rut_solicitante='').values_list('rut_solicitante',flat=True).first() or '', 'telefono_solicitante':records.exclude(telefono_solicitante='').values_list('telefono_solicitante',flat=True).last() or '','estado_general':summary['estado_general'],'resultado':summary['resultado'],'fecha_cierre':summary['fecha_cierre'],'cierre':cierre_info,'version':records.count(),'gestiones':[api.serialize(o,api.RESOURCES['atenciones'][1]) for o in records]})
     search=request.GET.get('search','').strip()
     if search:
         codes=qs.filter(Q(caso_social__icontains=search)|Q(solicitante__icontains=search)|Q(rut_solicitante__icontains=search)).values('caso_social')
@@ -90,6 +149,12 @@ def case_summary(records):
     beneficio = latest('fecha_entrega_beneficio')
     informe = latest('fecha_entrega_informe')
     realizada = latest('fecha_visita_realizada')
+    cierre_meta = None
+    for r in reversed(rows):
+        snap = getattr(r, 'elegibilidad_snapshot', {}) or {}
+        if isinstance(snap, dict) and snap.get('cierre'):
+            cierre_meta = snap['cierre']
+            break
     cierre_keywords = ['cierre', 'concluido', 'finalizado', 'terminado', 'no procede', 'rechazado', 'desistido']
     closing_r = next((r for r in reversed(rows) if any(kw in (r.tipo_gestion or '').lower() for kw in cierre_keywords)), None)
     is_closed_by_gestion = closing_r is not None
@@ -98,6 +163,10 @@ def case_summary(records):
         estado_general = 'Cerrado'
         resultado = 'Beneficio entregado'
         fecha_cierre = beneficio
+    elif cierre_meta:
+        estado_general = 'Cerrado'
+        resultado = cierre_meta.get('resultado') or 'Cierre de caso sin beneficio'
+        fecha_cierre = cierre_meta.get('fecha_cierre') or timezone.localtime(timezone.now()).date().isoformat()
     elif is_closed_by_gestion:
         estado_general = 'Cerrado'
         resultado = closing_r.tipo_gestion or 'Caso social cerrado'
