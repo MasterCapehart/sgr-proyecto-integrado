@@ -56,7 +56,19 @@ COLUMN_FILTERS={
  'evidencias':{'codigo_actividad':'actividad__codigo__icontains','nombre_archivo':'nombre_archivo__icontains','descripcion':'descripcion__icontains','estado':'estado__icontains'},
 }
 
-GESTIONES={1:['1RA GESTION','ATENCIÓN SOCIAL A USUARIO PRESENCIAL','ENTREGA INFORME','EMERGENCIA','VISITA TERRENO','OTRAS GESTIONES'],2:['2DA GESTION','ENTREGA BENEFICIO','ENTREGA INFORME','VISITA TERRENO','EMERGENCIA','OTROS'],3:['3RA GESTION','ENTREGA BENEFICIO','ENTREGA INFORME','EMERGENCIA','OTROS']}
+CIERRE_GESTIONES=['Cierre de caso: orientación completada sin beneficio','Cierre de caso sin beneficio','Cierre de caso: derivación a red externa','Cierre de caso: no cumple requisitos normativos','Cierre de caso: desistido','Cierre de caso: no procede']
+GESTIONES={
+ 1:['1RA GESTION','ATENCIÓN SOCIAL A USUARIO PRESENCIAL','ENTREGA INFORME','EMERGENCIA','VISITA TERRENO','OTRAS GESTIONES']+CIERRE_GESTIONES,
+ 2:['2DA GESTION','ENTREGA BENEFICIO','ENTREGA INFORME','VISITA TERRENO','EMERGENCIA','OTROS']+CIERRE_GESTIONES,
+ 3:['3RA GESTION','ENTREGA BENEFICIO','ENTREGA INFORME','EMERGENCIA','OTROS']+CIERRE_GESTIONES
+}
 def validate_stage(obj):
-    if obj.tipo_gestion and (not obj.caso_social or obj.tipo_gestion not in GESTIONES.get(obj.numero_gestion,[])):
+    if not obj.tipo_gestion:return
+    if not obj.caso_social:
+        raise ValidationError('El tipo de gestión no corresponde a esta etapa del caso social.')
+    allowed=GESTIONES.get(obj.numero_gestion,[])
+    allowed_cf=[g.casefold() for g in allowed]
+    val_cf=obj.tipo_gestion.strip().casefold()
+    is_closure=any(kw in obj.tipo_gestion.lower() for kw in ['cierre','concluido','finalizado','terminado','no procede','rechazado','desistido'])
+    if val_cf not in allowed_cf and not is_closure:
         raise ValidationError('El tipo de gestión no corresponde a esta etapa del caso social.')

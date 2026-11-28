@@ -164,3 +164,88 @@ class PdfComplianceAudit(CorrectionsSuiteTests):
         values = [str(v) for row in w.active.iter_rows(values_only=True) for v in row if v is not None]
         self.assertIn('Área A', values, 'El reporte XLSX exportado no incluye el área filtrada')
 
+    def test_documented_closing_case_can_be_registered_via_api(self):
+        from .models import TipoAtencion, SubAtencion
+        t = TipoAtencion.objects.create(codigo='AUD-SOC-CLOSE', nombre='Orientación de prueba')
+        sub = SubAtencion.objects.create(codigo='AUD-SUB-CLOSE', nombre='Orientación', tipo_atencion=t)
+        self.client.force_login(self.func_d1)
+        r = self.client.post('/api/atenciones/', {
+            'solicitante': 'Persona ficticia', 'tipo_atencion': t.pk, 'sub_atencion': sub.pk,
+            'descripcion': 'Orientación inicial', 'nuevo_caso': True,
+            'tipo_gestion': 'Cierre de caso: orientación completada sin beneficio',
+            'gestion_realizada': 'Orientación completada; cierre administrativo sin beneficio.'
+        }, content_type='application/json')
+        self.assertEqual(r.status_code, 201, r.content)
+        code = r.json()['data']['caso_social']
+        case_resp = self.client.get(f'/api/casos-sociales/{code}/')
+        self.assertEqual(case_resp.status_code, 200)
+        self.assertEqual(case_resp.json()['data']['estado_general'], 'Cerrado')
+
+    def test_explicit_case_closure_without_benefit_and_audit(self):
+        from .models import TipoAtencion, SubAtencion, Atencion, EventoLocal
+        t = TipoAtencion.objects.create(codigo='AUD-SOC-EXP', nombre='Caso prueba')
+        sub = SubAtencion.objects.create(codigo='AUD-SUB-EXP', nombre='Subprueba', tipo_atencion=t)
+        today_str = timezone.localdate().isoformat()
+        a = Atencion.objects.create(
+            folio='FOL-AUD-EXP-01', solicitante='Vecino Prueba', tipo_atencion=t, sub_atencion=sub,
+            descripcion='Atención en curso', delegacion=self.d1, usuario=self.func_d1,
+            caso_social='CS-AUD-EXP-01', numero_gestion=1, tipo_gestion='1RA GESTION'
+        )
+        self.client.force_login(self.func_d1)
+        # Check initial state
+        detail_before = self.client.get('/api/casos-sociales/CS-AUD-EXP-01/').json()['data']
+        self.assertEqual(detail_before['estado_general'], 'En atención inicial')
+        # Close case
+        close_resp = self.client.post('/api/casos-sociales/CS-AUD-EXP-01/cerrar/', {
+            'resultado': 'Cierre de caso: orientación completada sin beneficio',
+            'motivo': 'Orientación administrativa completada satisfactoriamente',
+            'fecha_cierre': today_str,
+            '_version': 1
+        }, content_type='application/json')
+        self.assertEqual(close_resp.status_code, 200, close_resp.content)
+        # Query case again
+        detail_after = self.client.get('/api/casos-sociales/CS-AUD-EXP-01/').json()['data']
+        self.assertEqual(detail_after['estado_general'], 'Cerrado')
+        self.assertEqual(detail_after['fecha_cierre'], today_str)
+        self.assertIn('Cierre', detail_after['resultado'])
+        self.assertTrue(detail_after['cierre']['cerrado'])
+        # Check audit event
+        self.assertTrue(EventoLocal.objects.filter(recurso='casos-sociales', accion='cerrar_sin_beneficio', registro=a.pk).exists())
+        # Check double close returns 409
+        dup_resp = self.client.post('/api/casos-sociales/CS-AUD-EXP-01/cerrar/', {
+            'resultado': 'Otro cierre',
+            'fecha_cierre': today_str
+        }, content_type='application/json')
+        self.assertEqual(dup_resp.status_code, 409)
+
+    def test_explicit_case_closure_validations(self):
+        from .models import TipoAtencion, SubAtencion, Atencion, Delegacion, Usuario
+        t = TipoAtencion.objects.create(codigo='AUD-SOC-VAL', nombre='Caso prueba val')
+        sub = SubAtencion.objects.create(codigo='AUD-SUB-VAL', nombre='Subprueba val', tipo_atencion=t)
+        today_str = timezone.localdate().isoformat()
+        Atencion.objects.create(
+            folio='FOL-AUD-VAL-01', solicitante='Vecino Val', tipo_atencion=t, sub_atencion=sub,
+            descripcion='Atención val', delegacion=self.d1, usuario=self.func_d1,
+            caso_social='CS-AUD-VAL-01', numero_gestion=1, tipo_gestion='1RA GESTION'
+        )
+        self.client.force_login(self.func_d1)
+        # Future date rejected
+        r_future = self.client.post('/api/casos-sociales/CS-AUD-VAL-01/cerrar/', {
+            'resultado': 'Cierre prueba', 'fecha_cierre': '2099-01-01'
+        }, content_type='application/json')
+        self.assertEqual(r_future.status_code, 400)
+        # Version conflict rejected
+        r_ver = self.client.post('/api/casos-sociales/CS-AUD-VAL-01/cerrar/', {
+            'resultado': 'Cierre prueba', 'fecha_cierre': today_str, '_version': 99
+        }, content_type='application/json')
+        self.assertEqual(r_ver.status_code, 409)
+        # Other delegation rejected
+        d_other = Delegacion.objects.create(codigo='D-OTHER', nombre='Otra Delegacion')
+        u_other = Usuario.objects.create_user('user-other', delegacion=d_other, rol=self.r_func)
+        self.client.force_login(u_other)
+        r_auth = self.client.post('/api/casos-sociales/CS-AUD-VAL-01/cerrar/', {
+            'resultado': 'Cierre prueba', 'fecha_cierre': today_str
+        }, content_type='application/json')
+        self.assertEqual(r_auth.status_code, 403)
+
+

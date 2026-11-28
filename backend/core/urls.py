@@ -27,7 +27,7 @@ for resource in domain.MODELS:
 urlpatterns += [path('operacion/evidencias/<int:pk>/archivo/',domain.download),path('operacion/evidencias/<int:pk>/revisar/',domain.review),path('operacion/actividades/<int:pk>/revisar/',domain.review_activity),path('operacion/actividades/<int:pk>/anular/',domain.annul_activity)]
 
 from . import excel_api
-urlpatterns += [path('casos-sociales/',excel_api.cases),path('casos-sociales/<str:code>/',excel_api.cases),path('operacion/actividades/<int:pk>/derivacion/',excel_api.derivation)]
+urlpatterns += [path('casos-sociales/<str:code>/cerrar/',excel_api.close_case),path('casos-sociales/',excel_api.cases),path('casos-sociales/<str:code>/',excel_api.cases),path('operacion/actividades/<int:pk>/derivacion/',excel_api.derivation)]
 from . import closure_api
 urlpatterns += [path('alertas/',closure_api.alerts),path('alertas/<int:pk>/revisar/',closure_api.mark_alert),path('gobierno/',closure_api.governance),path('operacion/evidencias/<int:pk>/anular/',closure_api.annul),path('operacion/compromisos/<int:pk>/reabrir/',closure_api.reopen)]
 for resource in closure_api.CATALOGS:
