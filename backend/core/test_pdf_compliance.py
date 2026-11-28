@@ -248,4 +248,34 @@ class PdfComplianceAudit(CorrectionsSuiteTests):
         }, content_type='application/json')
         self.assertEqual(r_auth.status_code, 403)
 
+    def test_closed_case_rejects_next_management_at_server(self):
+        from .models import TipoAtencion, SubAtencion, Atencion
+        t = TipoAtencion.objects.create(codigo='SOC-END2', nombre='Orientación de prueba 2')
+        sub = SubAtencion.objects.create(codigo='SUB-END2', nombre='Orientación 2', tipo_atencion=t)
+        self.client.force_login(self.func_d1)
+        base = {'solicitante': 'Persona ficticia', 'tipo_atencion': t.pk, 'sub_atencion': sub.pk, 'descripcion': 'Orientación', 'gestion_realizada': 'Se entrega orientación sin informe social'}
+        r = self.client.post('/api/atenciones/', dict(base, nuevo_caso=True, tipo_gestion='1RA GESTION'), content_type='application/json')
+        self.assertEqual(r.status_code, 201, r.content)
+        code = r.json()['data']['caso_social']
+        r_close = self.client.post(f'/api/casos-sociales/{code}/cerrar/', {'_version': 1, 'resultado': 'Orientación completada', 'motivo': 'No requiere beneficio ni informe social', 'fecha_cierre': timezone.localdate().isoformat()}, content_type='application/json')
+        self.assertEqual(r_close.status_code, 200, r_close.content)
+        r_next = self.client.post('/api/atenciones/', dict(base, caso_social=code, tipo_gestion='2DA GESTION'), content_type='application/json')
+        self.assertIn(r_next.status_code, [400, 403, 409], 'Se agrega una segunda gestión a un expediente cerrado explícitamente')
+
+    def test_closing_without_report_preserves_missing_report_date(self):
+        from .models import TipoAtencion, SubAtencion, Atencion
+        t = TipoAtencion.objects.create(codigo='SOC-END3', nombre='Orientación de prueba 3')
+        sub = SubAtencion.objects.create(codigo='SUB-END3', nombre='Orientación 3', tipo_atencion=t)
+        self.client.force_login(self.func_d1)
+        base = {'solicitante': 'Persona ficticia 3', 'tipo_atencion': t.pk, 'sub_atencion': sub.pk, 'descripcion': 'Orientación 3', 'gestion_realizada': 'Se entrega orientación sin informe social'}
+        r = self.client.post('/api/atenciones/', dict(base, nuevo_caso=True, tipo_gestion='1RA GESTION'), content_type='application/json')
+        self.assertEqual(r.status_code, 201, r.content)
+        code = r.json()['data']['caso_social']
+        pk = r.json()['data']['id']
+        r_close = self.client.post(f'/api/casos-sociales/{code}/cerrar/', {'_version': 1, 'resultado': 'Orientación completada', 'motivo': 'No requiere beneficio ni informe social', 'fecha_cierre': timezone.localdate().isoformat()}, content_type='application/json')
+        self.assertEqual(r_close.status_code, 200, r_close.content)
+        a = Atencion.objects.get(pk=pk)
+        self.assertIsNone(a.fecha_entrega_informe, 'Cerrar sin emitir informe fabrica una fecha de entrega de informe')
+
+
 

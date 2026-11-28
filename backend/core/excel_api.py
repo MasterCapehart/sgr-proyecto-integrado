@@ -80,7 +80,6 @@ def close_case(request,code):
             snap['cierre']=cierre_info
             last.elegibilidad_snapshot=snap
             last.tipo_gestion=final_resultado
-            if not last.fecha_entrega_informe:last.fecha_entrega_informe=fecha_cierre
             last.save()
             after_records=Atencion.objects.filter(caso_social=code.upper()).order_by('numero_gestion','id')
             after_state=case_summary(after_records)
