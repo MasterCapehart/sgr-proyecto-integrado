@@ -66,3 +66,12 @@ Tras actualizar el código, ejecutar `python manage.py migrate`. En Administraci
 Las nuevas metas seleccionan un calendario activo y abierto. El API admite también un código/nombre textual si identifica un único calendario existente. Las metas anteriores mantienen su texto y FK vacía hasta que un administrador las vincule expresamente: no se inventan fechas.
 
 Para revisar duplicados históricos: `python manage.py conciliar_metas` (solo simula). Para aplicar: `python manage.py conciliar_metas --apply --usuario ADMIN --motivo "Motivo autorizado"`, con respaldo previo. Conserva filas y valores, marca la repetida inactiva y la vincula a la vigente, con auditoría. Solo decide automáticamente entre valores idénticos o una única activa; casos ambiguos o calendarios ya vinculados requieren revisión manual. Repetir el comando no duplica cambios.
+
+
+### Demostración EVA3 reproducible
+
+`python backend/manage.py cargar_datos_demo_eva3 --delegacion D01` resuelve el trimestre octubre–diciembre de 2026 por fechas, valida los seis roles y ejecuta una transacción completa. No elimina registros ni cambia claves de usuarios existentes. Para crear cuentas nuevas se requiere `SGR_DEMO_PASSWORD` mediante configuración privada; no incluirla en el repositorio ni en el informe.
+
+`python backend/manage.py verificar_demo_eva3 --delegacion D01` compara cálculos y conteos mediante consultas de solo lectura y termina con error si hay discrepancias. No sustituye la prueba de ingreso ni la navegación. El ítem numérico sin archivo y los casos de respaldo obligatorio se mantienen separados.
+
+La regresión ampliada del 29/11/2026 aprobó 787 pruebas en 105,480 segundos, incluidas diez pruebas de carga, conservación, transacción, cálculos y flujo de respaldos. El registro de ejecución se conserva como evidencia de esa versión; no constituye garantía de ausencia de defectos.
