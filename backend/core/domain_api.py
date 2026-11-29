@@ -1,6 +1,7 @@
 """Operación con permisos por registro y archivos privados; sin métricas simuladas."""
 import hashlib
 import json
+from datetime import timedelta
 from django.core.serializers.json import DjangoJSONEncoder
 from io import BytesIO
 from pathlib import Path

@@ -102,7 +102,7 @@ def overview(request):
         def count(qs, field):
             return qs.filter(**{field+'__gte': bounds(a), field+'__lt': bounds(b)}).count() if qs is not None else None
         def count_dates(qs, field):
-            return qs.filter(**{field+'__gte': a, field+'__lte': min(b, end - timedelta(days=1))}).count() if qs is not None else None
+            return qs.filter(**{field+'__gte': a, field+'__lt': b}).count() if qs is not None else None
         weeks.append(dict(label=f'{day}–{min(day+6, days)}',
                           attentions=count(attentions, 'fecha_registro'), activities=count_dates(activities, 'fecha')))
 

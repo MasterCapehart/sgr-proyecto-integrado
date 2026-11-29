@@ -48,7 +48,7 @@ python manage.py makemigrations --check --dry-run
 
 Las pruebas crean una base con prefijo test_; el usuario MySQL debe tener autorización sobre esa base temporal. Nunca ejecutar pruebas manuales destructivas en datos reales.
 
-Las clases tests_legacy_crud, tests_acceso_permisos y tests_roles_usuarios conservan las regresiones del contrato anterior y usan exclusivamente URLs de prueba. No acreditan el contrato de producción actual. Las demás suites verifican la API integrada, incluidos aislamiento, permisos, cálculos ponderados y flujos operativos. Todas las 775 pruebas automatizadas aprueban al 100 % sin marcas de fallos esperados activas.
+Las clases tests_legacy_crud, tests_acceso_permisos y tests_roles_usuarios conservan las regresiones del contrato anterior y usan exclusivamente URLs de prueba. No acreditan el contrato de producción actual. Las demás suites verifican la API integrada, incluidos aislamiento, permisos, cálculos ponderados y flujos operativos. La ejecución de cierre del 29/11/2026 registra 777 pruebas aprobadas, sin fallos ni errores. Incluye las regresiones del filtro de próximos siete días y del conteo semanal sin solapamientos. Ejecutar la suite desde la raíz del repositorio con `python backend/manage.py test core --noinput` cuando se incluyan pruebas que verifican archivos documentales mediante rutas relativas.
 
 El servidor de desarrollo y el servicio estático incluidos son para uso local. El despliegue de producción se encuentra configurado en AWS EC2 (https://54.236.112.203/).
 

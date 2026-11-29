@@ -1,10 +1,26 @@
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from django.test import TestCase
 from django.utils import timezone
 from .models import Delegacion, Rol, Usuario, ItemMeta, Actividad, Evidencia, Compromiso
 
 
 class PersonalProgressTests(TestCase):
+    def test_tramos_semanales_no_duplican_dias_de_corte(self):
+        for day in [1, 8, 15, 22, 29]:
+            self.activity(fecha=date(2026, 11, day))
+        data = self.get_data('?mes=2026-11')
+        self.assertEqual(data['month']['activities'], 5)
+        self.assertEqual([week['activities'] for week in data['weeks']], [1, 1, 1, 1, 1])
+
+    def test_proximos_siete_dias_excluye_fuera_de_plazo_y_realizados(self):
+        self.commitment(estado='Pendiente', fecha_comprometida=self.today + timedelta(days=2))
+        self.commitment(estado='Pendiente', fecha_comprometida=self.today - timedelta(days=1))
+        self.commitment(estado='Pendiente', fecha_comprometida=self.today + timedelta(days=8))
+        self.commitment(estado='Realizado', fecha_comprometida=self.today + timedelta(days=2))
+        response = self.client.get('/api/operacion/compromisos/?plazo=proximos_7dias&excluir_cerrados=1')
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()['count'], 1)
+
     def setUp(self):
         self.today = timezone.localdate()
         self.d = Delegacion.objects.create(codigo='PROG', nombre='Delegación progreso')
