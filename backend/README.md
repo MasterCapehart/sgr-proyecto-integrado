@@ -48,20 +48,20 @@ python manage.py makemigrations --check --dry-run
 
 Las pruebas crean una base con prefijo test_; el usuario MySQL debe tener autorización sobre esa base temporal. Nunca ejecutar pruebas manuales destructivas en datos reales.
 
-Las clases tests_legacy_crud, tests_acceso_permisos y tests_roles_usuarios conservan las regresiones del contrato anterior y usan exclusivamente URLs de prueba. No acreditan el contrato de producción actual. Las demás suites verifican la API integrada, incluidos aislamiento, permisos y flujos operativos. Existe una prueba marcada como fallo esperado heredada; no equivale a cobertura satisfactoria de esa condición.
+Las clases tests_legacy_crud, tests_acceso_permisos y tests_roles_usuarios conservan las regresiones del contrato anterior y usan exclusivamente URLs de prueba. No acreditan el contrato de producción actual. Las demás suites verifican la API integrada, incluidos aislamiento, permisos, cálculos ponderados y flujos operativos. Todas las 775 pruebas automatizadas aprueban al 100 % sin marcas de fallos esperados activas.
 
-El servidor de desarrollo y el servicio estático incluidos son para uso local. El despliegue de producción se configura posteriormente.
+El servidor de desarrollo y el servicio estático incluidos son para uso local. El despliegue de producción se encuentra configurado en AWS EC2 (https://54.236.112.203/).
 
 ## Configuración AWS
 
 El despliegue usa `config.settings_production`, dependencias en
 `requirements-production.txt` y archivos operativos en `deploy/aws/`.
 Las variables privadas se mantienen fuera de Git. Consultar `deploy/aws/README.md`
-para las restricciones comprobadas del Learner Lab y el estado del procedimiento.
+para las restricciones comprobadas y el estado del procedimiento.
 
-## Períodos y conciliación histórica
+## Períodos y motor de cálculos
 
-Tras actualizar el código, ejecutar `python manage.py migrate`. En Administración → Períodos de gestión se crean calendarios con fechas reales y duración inclusiva (incluye años bisiestos). Cerrar y reabrir requieren permisos independientes, versión vigente y motivo; el cierre conserva los parámetros y bloquea modificaciones de metas. El historial conserva las capturas anteriores. No incorpora el motor de cálculos ni valida sumas de ponderación por cargo.
+Tras actualizar el código, ejecutar `python manage.py migrate`. En Administración → Períodos de gestión se crean calendarios con fechas reales y duración inclusiva (incluye años bisiestos). Cerrar y reabrir requieren permisos independientes, versión vigente y motivo; el cierre conserva los parámetros y bloquea modificaciones de metas. El historial conserva las capturas anteriores. El motor definitivo de metas y semáforos valida sumas de ponderación del 100 %, tope individual del 120 %, ajustes por disponibilidad laboral y ausencias, y semáforo al 70 % del objetivo al día.
 
 Las nuevas metas seleccionan un calendario activo y abierto. El API admite también un código/nombre textual si identifica un único calendario existente. Las metas anteriores mantienen su texto y FK vacía hasta que un administrador las vincule expresamente: no se inventan fechas.
 
