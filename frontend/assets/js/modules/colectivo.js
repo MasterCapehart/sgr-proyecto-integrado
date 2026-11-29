@@ -1,12 +1,12 @@
 /* Tablero de lectura: no altera actividades, metas ni calendarios. */
 (() => {
- const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+ const el=(tag,cls,content)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(content instanceof Node)n.append(content);else if(content!==undefined)n.textContent=content;return n;};
  const fmt=new Intl.NumberFormat('es-CL',{maximumFractionDigits:2});
  const num=v=>v==null?'Sin evaluación':fmt.format(Number(v));
  const pct=v=>v==null?'Sin evaluación':num(v)+' %';
  let sequence=0;
  function table(parent,title,headers,rows){const section=el('section','card');section.append(el('h2','collective-title',title));const wrap=el('div','tablewrap'),t=el('table','collective-table'),head=el('thead'),tr=el('tr');headers.forEach(h=>{const th=el('th',null,h);th.scope='col';tr.append(th);});head.append(tr);const body=el('tbody');rows.forEach(values=>{const row=el('tr');values.forEach(v=>{const td=el('td');td.append(typeof v==='string'?document.createTextNode(v):v);row.append(td);});body.append(row);});if(!rows.length){const row=el('tr'),td=el('td','empty','No hay resultados para este contexto.');td.colSpan=headers.length;row.append(td);body.append(row);}t.append(head,body);wrap.append(t);section.append(wrap);parent.append(section);}
- function badge(color){return el('span','badge '+({Verde:'green',Naranjo:'amber',Rojo:'red'}[color]||''),color);}
+ function badge(color,label=color){return el('span','badge '+({Verde:'green',Naranjo:'amber',Rojo:'red'}[color]||''),label);}
  function render(r,target,periodId){
   target.replaceChildren();
   const noticeText = r.delegacion+' · '+r.periodo+' · '+r.fuente + (r.fecha_actualizacion ? ' · Actualizado: ' + r.fecha_actualizacion : '');
@@ -59,7 +59,7 @@
       const stBody=el('tbody');
       estadoEntries.forEach(([st, cnt])=>{
         const tr=el('tr');
-        tr.append(el('td',null,badge(st==='Realizado'?'Verde':st==='En proceso'?'Naranjo':st==='Ingresado'||st==='Pendiente'?'Rojo':'Sin evaluación')), el('td',null,String(cnt)));
+        tr.append(el('td',null,badge(st==='Realizado'||st==='Cerrado'?'Verde':st==='En proceso'?'Naranjo':st==='Ingresado'||st==='Pendiente'?'Rojo':'Sin evaluación',st)), el('td',null,String(cnt)));
         stBody.append(tr);
       });
       stTable.append(stHead, stBody);
