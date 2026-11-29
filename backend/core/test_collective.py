@@ -54,4 +54,32 @@ class CollectiveTests(TestCase):
   self.activity();one=self.summary();two=copy.deepcopy(one);two['funcionario']=999;two['metas'][0]['ponderacion']='30'
   r=consolidate([one,two]);self.assertFalse(r['pesos_compatibles']);self.assertEqual(r['cumplimiento'],'10.00');self.assertEqual(r['items'][0]['cumplimiento'],'10.00')
   one['metas'][0]['ponderacion']='0';self.assertIsNone(consolidate([one])['cumplimiento'])
+ def test_indicadores_minimos_tablero_y_filtro_hitos_futuros(self):
+  from datetime import date
+  from .models import PeriodoGestion, Hito, Compromiso
+  p_futuro = PeriodoGestion.objects.create(nombre='2027-Q1', fecha_inicio=date(2027, 1, 1), fecha_fin=date(2027, 3, 31), estado=True)
+  Hito.objects.create(delegacion=self.d, nombre='Hito Dic 2026', fecha_inicio=date(2026, 12, 15), estado='En curso', activo=True, autor=self.u)
+  Hito.objects.create(delegacion=self.d, nombre='Hito Feb 2027', fecha_inicio=date(2027, 2, 10), estado='En curso', activo=True, autor=self.u)
+  Compromiso.objects.create(delegacion=self.d, sector='Centro', descripcion='Seguimiento vecinal', responsable=self.worker, fecha_comprometida=date(2027, 1, 20), origen='Interno', estado='Pendiente', autor=self.u)
+  Compromiso.objects.create(delegacion=self.d, sector='Centro', descripcion='Atención realizada', responsable=self.worker, fecha_comprometida=date(2027, 1, 25), origen='Interno', estado='Realizado', autor=self.u)
+
+  r = self.client.get('/api/cumplimiento/colectivo/', {'periodo': p_futuro.pk})
+  self.assertEqual(r.status_code, 200)
+  data = r.json()['data']
+  self.assertIn('fecha_actualizacion', data)
+  self.assertIn('solicitudes_equipo', data)
+  sol = data['solicitudes_equipo']
+  self.assertEqual(sol['total'], 2)
+  self.assertEqual(sol['por_estado']['Pendiente'], 1)
+  self.assertEqual(sol['por_estado']['Realizado'], 1)
+  self.assertIn('enlaces', sol)
+  self.assertIn('pages/tubo-trabajo.html', sol['enlaces']['todos'])
+
+  hitos_nombres = [h['nombre'] for h in data['hitos_proximos']]
+  self.assertNotIn('Hito Dic 2026', hitos_nombres)
+  self.assertIn('Hito Feb 2027', hitos_nombres)
+
+  rx = self.client.get('/api/cumplimiento/colectivo/', {'periodo': p_futuro.pk, 'export': '1'})
+  self.assertEqual(rx.status_code, 200)
+  self.assertEqual(rx['Content-Type'], 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
  summary=fixtures.PerformanceTests.summary

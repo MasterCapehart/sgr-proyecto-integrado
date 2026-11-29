@@ -1,15 +1,56 @@
 {
-  "fecha_utc": "2026-11-28T18:58:32.857131+00:00",
-  "endpoint": "/api/cumplimiento/colectivo/?periodo=1&export=1",
+  "fecha_utc": "2026-11-29T02:31:42.243282+00:00",
   "concurrencia": 10,
-  "solicitudes_totales": 10,
-  "solicitudes_exitosas": 10,
-  "tiempo_total_s": 0.065,
-  "latencia_media_ms": 59.44,
-  "latencia_min_ms": 57.38,
-  "latencia_max_ms": 62.35,
-  "tamano_promedio_bytes": 5193,
-  "estado_http": 200,
-  "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  "cumple_sla_sincrono": true
+  "resumen": [
+    {
+      "reporte": "Cumplimiento Colectivo Delegacional (XLSX)",
+      "endpoint": "/api/cumplimiento/colectivo/?periodo=1&export=1",
+      "filtro": "periodo=Calendario QA PER79873892",
+      "filas_evaluadas": 50,
+      "concurrencia": 10,
+      "solicitudes_exitosas": 10,
+      "tiempo_total_s": 0.073,
+      "latencia_media_ms": 67.63,
+      "latencia_min_ms": 65.24,
+      "latencia_max_ms": 70.58,
+      "tamano_bytes": 5688,
+      "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "cumple_sla_sincrono": true
+    },
+    {
+      "reporte": "Tubo de Trabajo / Compromisos (XLSX)",
+      "endpoint": "/api/operacion/compromisos/export/",
+      "filtro": "delegacion_activa",
+      "filas_evaluadas": 12,
+      "concurrencia": 10,
+      "solicitudes_exitosas": 10,
+      "tiempo_total_s": 0.207,
+      "latencia_media_ms": 200.92,
+      "latencia_min_ms": 196.83,
+      "latencia_max_ms": 203.47,
+      "tamano_bytes": 6377,
+      "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "cumple_sla_sincrono": true
+    },
+    {
+      "reporte": "Atenciones Ciudadanas y Derivaciones (XLSX)",
+      "endpoint": "/api/atenciones/export/",
+      "filtro": "todas_delegaciones",
+      "filas_evaluadas": 39,
+      "concurrencia": 10,
+      "solicitudes_exitosas": 10,
+      "tiempo_total_s": 0.351,
+      "latencia_media_ms": 342.31,
+      "latencia_min_ms": 319.3,
+      "latencia_max_ms": 349.6,
+      "tamano_bytes": 9867,
+      "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "cumple_sla_sincrono": true
+    }
+  ],
+  "delimitacion_operacional": {
+    "limite_sincrono_filas": 5000,
+    "sla_sincrono_ms": 2000,
+    "procesamiento_lotes": "No implementado como cola as\u00edncrona (Celery/SQS) en producci\u00f3n; delimitado operacionalmente en Acta mediante filtros obligatorios por delegaci\u00f3n/\u00e1rea y l\u00edmite m\u00e1ximo de 5.000 registros para descargas s\u00edncronas web."
+  }
 }

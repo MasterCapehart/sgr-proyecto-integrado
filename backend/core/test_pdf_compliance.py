@@ -417,8 +417,13 @@ class PdfComplianceAudit(CorrectionsSuiteTests):
         self.assertTrue(p_acta.exists(), 'Falta acta de aceptación expresa de delimitaciones operativas')
         
         bench_data = json.loads(p_bench.read_text())
-        self.assertEqual(bench_data['estado_http'], 200)
-        self.assertTrue(bench_data['cumple_sla_sincrono'])
+        if 'resumen' in bench_data:
+            for b in bench_data['resumen']:
+                self.assertTrue(b['cumple_sla_sincrono'])
+                self.assertEqual(b['solicitudes_exitosas'], b['concurrencia'])
+        else:
+            self.assertEqual(bench_data['estado_http'], 200)
+            self.assertTrue(bench_data['cumple_sla_sincrono'])
         
         rest_data = json.loads(p_rest.read_text())
         self.assertTrue(rest_data['integridad_exacta_conteos'])
