@@ -73,7 +73,9 @@ class CollectiveTests(TestCase):
   self.assertEqual(sol['por_estado']['Pendiente'], 1)
   self.assertEqual(sol['por_estado']['Realizado'], 1)
   self.assertIn('enlaces', sol)
-  self.assertIn('pages/tubo-trabajo.html', sol['enlaces']['todos'])
+  self.assertIn('/pages/tubo-trabajo.html', sol['enlaces']['todos'])
+  self.assertIn('plazo=vencido', sol['enlaces']['vencidos'])
+  self.assertIn('plazo=proximos_7dias', sol['enlaces']['proximos'])
 
   hitos_nombres = [h['nombre'] for h in data['hitos_proximos']]
   self.assertNotIn('Hito Dic 2026', hitos_nombres)

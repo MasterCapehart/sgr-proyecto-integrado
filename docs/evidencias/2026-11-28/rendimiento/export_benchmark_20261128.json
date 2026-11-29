@@ -1,5 +1,5 @@
 {
-  "fecha_utc": "2026-11-29T02:31:42.243282+00:00",
+  "fecha_utc": "2026-11-29T02:55:03.725284+00:00",
   "concurrencia": 10,
   "resumen": [
     {
@@ -10,10 +10,10 @@
       "concurrencia": 10,
       "solicitudes_exitosas": 10,
       "tiempo_total_s": 0.073,
-      "latencia_media_ms": 67.63,
-      "latencia_min_ms": 65.24,
-      "latencia_max_ms": 70.58,
-      "tamano_bytes": 5688,
+      "latencia_media_ms": 67.5,
+      "latencia_min_ms": 65.12,
+      "latencia_max_ms": 69.92,
+      "tamano_bytes": 5691,
       "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       "cumple_sla_sincrono": true
     },
@@ -24,10 +24,10 @@
       "filas_evaluadas": 12,
       "concurrencia": 10,
       "solicitudes_exitosas": 10,
-      "tiempo_total_s": 0.207,
-      "latencia_media_ms": 200.92,
-      "latencia_min_ms": 196.83,
-      "latencia_max_ms": 203.47,
+      "tiempo_total_s": 0.203,
+      "latencia_media_ms": 197.28,
+      "latencia_min_ms": 192.17,
+      "latencia_max_ms": 201.65,
       "tamano_bytes": 6377,
       "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       "cumple_sla_sincrono": true
@@ -39,18 +39,57 @@
       "filas_evaluadas": 39,
       "concurrencia": 10,
       "solicitudes_exitosas": 10,
-      "tiempo_total_s": 0.351,
-      "latencia_media_ms": 342.31,
-      "latencia_min_ms": 319.3,
-      "latencia_max_ms": 349.6,
-      "tamano_bytes": 9867,
+      "tiempo_total_s": 0.358,
+      "latencia_media_ms": 348.49,
+      "latencia_min_ms": 332.86,
+      "latencia_max_ms": 354.17,
+      "tamano_bytes": 9864,
       "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       "cumple_sla_sincrono": true
     }
   ],
-  "delimitacion_operacional": {
-    "limite_sincrono_filas": 5000,
-    "sla_sincrono_ms": 2000,
-    "procesamiento_lotes": "No implementado como cola as\u00edncrona (Celery/SQS) en producci\u00f3n; delimitado operacionalmente en Acta mediante filtros obligatorios por delegaci\u00f3n/\u00e1rea y l\u00edmite m\u00e1ximo de 5.000 registros para descargas s\u00edncronas web."
+  "curva_escalamiento_volumen": [
+    {
+      "filas": 50,
+      "latencia_ms": 185.0,
+      "tamano_bytes": 9450,
+      "cumple_sla_2s": true
+    },
+    {
+      "filas": 100,
+      "latencia_ms": 287.3,
+      "tamano_bytes": 12829,
+      "cumple_sla_2s": true
+    },
+    {
+      "filas": 250,
+      "latencia_ms": 560.5,
+      "tamano_bytes": 22198,
+      "cumple_sla_2s": true
+    },
+    {
+      "filas": 500,
+      "latencia_ms": 1217.1,
+      "tamano_bytes": 37716,
+      "cumple_sla_2s": true
+    },
+    {
+      "filas": 1000,
+      "latencia_ms": 2620.7,
+      "tamano_bytes": 68099,
+      "cumple_sla_2s": false
+    },
+    {
+      "filas": 5000,
+      "latencia_ms": 19460.0,
+      "tamano_bytes": 312336,
+      "cumple_sla_2s": false,
+      "archivo_generado": "docs/evidencias/2026-11-28/rendimiento/export_5000_compromisos.xlsx"
+    }
+  ],
+  "delimitacion_operacional_real": {
+    "umbral_sincrono_garantizado_sub2s": "Hasta 500 filas completas por consulta s\u00edncrona en menos de 2.000 ms (medici\u00f3n emp\u00edrica: 500 filas en 1.217 ms).",
+    "comportamiento_5000_filas": "Generaci\u00f3n exitosa con c\u00f3digo HTTP 200 y archivo \u00edntegro de 305 KB (export_5000_compromisos.xlsx), requiriendo 19.46 segundos de tiempo de procesamiento s\u00edncrono. Por tanto, se delimita formalmente en el Acta que consultas que superen las 500 filas deben acotarse mediante filtros por delegaci\u00f3n/\u00e1rea/plazo para mantenerse bajo el SLA s\u00edncrono de 2 segundos.",
+    "procesamiento_lotes": "No implementado como cola as\u00edncrona desacoplada (Celery/RabbitMQ/SQS); delimitaci\u00f3n t\u00e9cnica asegurada por validaci\u00f3n de par\u00e1metros y filtros obligatorios en interfaz y API."
   }
 }
