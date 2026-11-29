@@ -148,7 +148,22 @@ def overview(request):
         ).exclude(estado__in=['Realizado', 'Cerrado', 'No aplica'])
         total_proximos = proximos_venc_qs.count()
 
-        tubo_base_url = f'pages/tubo-trabajo.html?desde={period.fecha_inicio.isoformat()}&hasta={period.fecha_fin.isoformat()}&delegacion={delegation.pk}'
+        tubo_base_url = f'/pages/tubo-trabajo.html?desde={period.fecha_inicio.isoformat()}&hasta={period.fecha_fin.isoformat()}&delegacion={delegation.pk}'
+        if area and people:
+            people_ids = ','.join(str(p.pk) for p in people)
+            tubo_base_url += f'&responsables={people_ids}'
+
+        vencidos_hasta = min(today_date - timedelta(days=1), period.fecha_fin)
+        tubo_vencidos_url = f'/pages/tubo-trabajo.html?desde={period.fecha_inicio.isoformat()}&hasta={vencidos_hasta.isoformat()}&plazo=vencido&excluir_cerrados=1&delegacion={delegation.pk}'
+        if area and people:
+            tubo_vencidos_url += f'&responsables={people_ids}'
+
+        prox_desde = max(today_date, period.fecha_inicio)
+        prox_hasta = min(today_date + timedelta(days=7), period.fecha_fin)
+        tubo_proximos_url = f'/pages/tubo-trabajo.html?desde={prox_desde.isoformat()}&hasta={prox_hasta.isoformat()}&plazo=proximos_7dias&excluir_cerrados=1&delegacion={delegation.pk}'
+        if area and people:
+            tubo_proximos_url += f'&responsables={people_ids}'
+
         solicitudes_equipo = {
             'por_estado': conteo_estados,
             'total': sum(conteo_estados.values()),
@@ -156,8 +171,8 @@ def overview(request):
             'proximos_vencimientos_7dias': total_proximos,
             'enlaces': {
                 'todos': tubo_base_url,
-                'vencidos': f'pages/tubo-trabajo.html?hasta={(today_date - timedelta(days=1)).isoformat()}&delegacion={delegation.pk}',
-                'proximos': f'pages/tubo-trabajo.html?desde={today_date.isoformat()}&hasta={(today_date + timedelta(days=7)).isoformat()}&delegacion={delegation.pk}'
+                'vencidos': tubo_vencidos_url,
+                'proximos': tubo_proximos_url
             }
         }
 

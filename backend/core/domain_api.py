@@ -220,6 +220,11 @@ def records(request,resource,pk=None,action=None):
             if request.GET.get('sector') and resource!='evidencias':qs=qs.filter(sector__icontains=request.GET['sector'])
             if resource=='compromisos' and request.GET.get('plazo')=='vencido':qs=qs.filter(fecha_comprometida__lt=timezone.localdate()).exclude(estado__in=['Realizado','Cerrado','No aplica'])
             if resource=='compromisos' and request.GET.get('plazo')=='hoy':qs=qs.filter(fecha_comprometida=timezone.localdate()).exclude(estado__in=['Realizado','Cerrado','No aplica'])
+            if resource=='compromisos' and request.GET.get('plazo')=='proximos_7dias':qs=qs.filter(fecha_comprometida__gte=timezone.localdate(),fecha_comprometida__lte=timezone.localdate()+timedelta(days=7)).exclude(estado__in=['Realizado','Cerrado','No aplica'])
+            if resource=='compromisos' and request.GET.get('excluir_cerrados')=='1':qs=qs.exclude(estado__in=['Realizado','Cerrado','No aplica'])
+            if resource=='compromisos' and request.GET.get('responsables'):
+                resp_ids=[int(x) for x in request.GET.get('responsables').split(',') if x.isdigit()]
+                if resp_ids:qs=qs.filter(responsable_id__in=resp_ids)
             for key in ['autor','item','actividad','responsable','cargo']:
                 if request.GET.get(key) and key in [f.name for f in MODELS[resource]._meta.fields]:qs=qs.filter(**{key:request.GET[key]})
             datefield='fecha' if resource=='actividades' else 'fecha_comprometida' if resource=='compromisos' else 'creado__date'

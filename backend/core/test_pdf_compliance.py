@@ -426,8 +426,12 @@ class PdfComplianceAudit(CorrectionsSuiteTests):
             self.assertTrue(bench_data['cumple_sla_sincrono'])
         
         rest_data = json.loads(p_rest.read_text())
-        self.assertTrue(rest_data['integridad_exacta_conteos'])
-        self.assertEqual(rest_data['perdida_transacciones_rpo'], 0)
+        if 'integridad_base_datos' in rest_data:
+            self.assertTrue(rest_data['integridad_base_datos']['coincidencia_exacta_tablas_y_filas'])
+            self.assertEqual(rest_data['delimitacion_rpo_operativo']['rpo_ensayo_sincrono_transacciones_perdidas'], 0)
+        else:
+            self.assertTrue(rest_data['integridad_exacta_conteos'])
+            self.assertEqual(rest_data['perdida_transacciones_rpo'], 0)
 
 
 

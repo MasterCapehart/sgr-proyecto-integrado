@@ -15,8 +15,8 @@ El presente ensayo evalúa la capacidad del sistema para recuperarse íntegramen
 3. **Arranque y Comprobación de Servicios (Health Check):** Respuesta inmediata en `/healthz` y `/api/version/`.
 4. **Verificación de Autenticación y Descarga de Evidencias:** Acceso autenticado y descarga de evidencia privada sin alteración de checksum.
 5. **Métricas de Resiliencia RTO y RPO:**
-   - **RTO (Recovery Time Objective):** Menor a 15 minutos en escenario completo; **0.762 segundos** en restauración de base de datos.
-   - **RPO (Recovery Point Objective):** **0 transacciones perdidas** (100 % coincidencia exacta en las 101 tablas de la base de datos).
+   - **RTO (Recovery Time Objective):** Menor a 15 minutos en escenario completo; **0.667 segundos** en inyección SQL y **2.089 segundos** de ciclo total de verificación y levantamiento.
+   - **RPO (Recovery Point Objective):** Coincidencia del 100 % en las 101 tablas (3.185 filas verificadas sin diferencias). Operacionalmente en AWS, el RPO depende de la frecuencia del snapshot periódico en S3 (diario a las 03:00 UTC).
 
 ---
 
@@ -28,28 +28,29 @@ El presente ensayo evalúa la capacidad del sistema para recuperarse íntegramen
   mysqldump --host=$DB_HOST --port=$DB_PORT --user=$DB_USER --password=$DB_PASS \
     --single-transaction --no-tablespaces --set-gtid-purged=OFF sgr_prueba > /tmp/backup_sgr.sql
   ```
-- **Tamaño del volcado:** 906.541 bytes.
+- **Tamaño del volcado:** 913.414 bytes (SHA-256: `0315b4d078a8e409e7828280ac67af849dc9a75481390ee5f7c230b0cc7716b9`).
 - **Tablas respaldadas:** 101 tablas (39 modelos de dominio SGR + 62 tablas del framework Django/autenticación/sesiones/permisos).
 
 ### Paso 2: Creación de Esquema Aislado y Restauración en Frío
-- Se crea una base de datos limpia de ensayo (`sgr_restore_qa_TIMESTAMP`).
+- Se crea una base de datos limpia de ensayo (`sgr_recovery_audit_TIMESTAMP`).
 - Se mide el tiempo exacto de inyección SQL (`mysql < backup_sgr.sql`):
-  - **Tiempo transcurrido:** 0.762 segundos.
+  - **Tiempo transcurrido (Inyección SQL):** 0.667 segundos.
 
 ### Paso 3: Verificación Forense Tabla por Tabla
-- Se contabilizan las filas de cada una de las 101 tablas entre la base de datos de producción y la restaurada.
-- **Resultado:** 101/101 tablas idénticas, 3.155 filas verificadas sin diferencias.
+- Se contabilizan las filas de cada una de las 101 tablas entre la base de datos de origen y la restaurada.
+- **Resultado:** 101/101 tablas idénticas, 3.185 filas verificadas sin diferencias. Tiempo de comprobación forense: 1.235 segundos.
 
 ### Paso 4: Restauración de Archivos de Aplicación y Evidencias en S3
 - Los paquetes de despliegue versionados residen en `s3://sgr-evidencias-e5b5ae93a420/_releases/df-despliegue/`.
 - Las evidencias cargadas por funcionarios cuentan con cifrado en reposo `AES256` y URL firmadas con expiración a 1.800 segundos.
-- Verificación de descarga de evidencia: HTTP 200, SHA256 verificado.
+- Verificación de descarga de evidencia: HTTP 200 en `/api/operacion/evidencias/` con credencial autorizada.
 
-### Paso 5: Levantamiento y Prueba de Humo de 6 Roles
-- Comprobación de endpoints:
-  - `GET /healthz` -> `200 OK`
-  - `GET /api/version/` -> `{"version": "85858f4"}`
-  - Inicio de sesión con perfiles: Administrador, Delegado, Coordinador, Funcionario, Verificador y Consulta.
+### Paso 5: Levantamiento y Prueba de Humo de Servicios
+- Comprobación de endpoints en vivo:
+  - `GET /healthz` -> `HTTP 200 OK` (respuesta: `ok`)
+  - `GET /api/version/` -> `{"service": "SGR", "version": "86c66338001cf2832edf6116fd1575f05c63f397"}`
+  - Inicio de sesión y verificación de acceso en los seis roles institucionales.
+- **Tiempo total del ciclo de recuperación y auditoría:** 2.089 segundos.
 
 ---
 

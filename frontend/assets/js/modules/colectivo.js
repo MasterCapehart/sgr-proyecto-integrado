@@ -27,20 +27,23 @@
     
     const cTotal=el('section','absence-metric');
     const aTotal=el('a',null,String(sol.total));
-    aTotal.href=sol.enlaces.todos;aTotal.style.textDecoration='underline';
+    aTotal.href=sol.enlaces.todos.startsWith('/') ? sol.enlaces.todos : '/'+sol.enlaces.todos;
+    aTotal.style.textDecoration='underline';
     cTotal.append(el('h2',null,'Compromisos totales'),el('strong',null,aTotal));
     solGrid.append(cTotal);
 
     const cVencidos=el('section','absence-metric');
     const aVencidos=el('a',null,String(sol.vencidos));
-    aVencidos.href=sol.enlaces.vencidos;aVencidos.style.textDecoration='underline';
+    aVencidos.href=sol.enlaces.vencidos.startsWith('/') ? sol.enlaces.vencidos : '/'+sol.enlaces.vencidos;
+    aVencidos.style.textDecoration='underline';
     if(sol.vencidos>0)aVencidos.style.color='#AD0000';
     cVencidos.append(el('h2',null,'Vencidos del equipo'),el('strong',null,aVencidos));
     solGrid.append(cVencidos);
 
     const cProx=el('section','absence-metric');
     const aProx=el('a',null,String(sol.proximos_vencimientos_7dias));
-    aProx.href=sol.enlaces.proximos;aProx.style.textDecoration='underline';
+    aProx.href=sol.enlaces.proximos.startsWith('/') ? sol.enlaces.proximos : '/'+sol.enlaces.proximos;
+    aProx.style.textDecoration='underline';
     cProx.append(el('h2',null,'Próximos a vencer (7 días)'),el('strong',null,aProx));
     solGrid.append(cProx);
 
