@@ -100,7 +100,8 @@ def overview(request):
             hitos_historicos = True
             hitos_nota = 'Vista histórica: hitos registrados en el período concluido. No constituyen hitos próximos vigentes a la fecha.'
         else:
-            hitos_base = Hito.objects.filter(delegacion=delegation, activo=True, fecha_inicio__gte=today_date, fecha_inicio__lte=period.fecha_fin).exclude(estado__in=['Finalizado', 'Cancelado'])
+            min_date = max(today_date, period.fecha_inicio)
+            hitos_base = Hito.objects.filter(delegacion=delegation, activo=True, fecha_inicio__gte=min_date, fecha_inicio__lte=period.fecha_fin).exclude(estado__in=['Finalizado', 'Cancelado'])
             if area:
                 hitos_base = hitos_base.filter(responsables__in=people).distinct() if people else Hito.objects.none()
             hitos_qs = list(hitos_base.order_by('fecha_inicio', 'id').values('id', 'nombre', 'fecha_inicio', 'estado')[:5])
@@ -120,9 +121,55 @@ def overview(request):
             evolucion.append({'rango':f'{cur.isoformat()} a {n_cur.isoformat()}','actividades_ponderadas':cnt})
             cur=n_cur+timedelta(days=1)
 
+        from .domain_models import Compromiso
+        solicitudes_qs = Compromiso.objects.filter(
+            delegacion=delegation,
+            fecha_comprometida__range=[period.fecha_inicio, period.fecha_fin]
+        )
+        if area and people:
+            solicitudes_qs = solicitudes_qs.filter(responsable__in=people)
+        elif area and not people:
+            solicitudes_qs = Compromiso.objects.none()
+
+        estados_compromiso = ['Ingresado', 'Pendiente', 'En proceso', 'Realizado', 'Cerrado', 'No aplica']
+        conteo_estados = {est: 0 for est in estados_compromiso}
+        for row in solicitudes_qs.values('estado').annotate(total=Count('pk')):
+            if row['estado'] in conteo_estados:
+                conteo_estados[row['estado']] = row['total']
+
+        vencidos_qs = solicitudes_qs.filter(
+            fecha_comprometida__lt=today_date
+        ).exclude(estado__in=['Realizado', 'Cerrado', 'No aplica'])
+        total_vencidos = vencidos_qs.count()
+
+        proximos_venc_qs = solicitudes_qs.filter(
+            fecha_comprometida__gte=today_date,
+            fecha_comprometida__lte=today_date + timedelta(days=7)
+        ).exclude(estado__in=['Realizado', 'Cerrado', 'No aplica'])
+        total_proximos = proximos_venc_qs.count()
+
+        tubo_base_url = f'pages/tubo-trabajo.html?desde={period.fecha_inicio.isoformat()}&hasta={period.fecha_fin.isoformat()}&delegacion={delegation.pk}'
+        solicitudes_equipo = {
+            'por_estado': conteo_estados,
+            'total': sum(conteo_estados.values()),
+            'vencidos': total_vencidos,
+            'proximos_vencimientos_7dias': total_proximos,
+            'enlaces': {
+                'todos': tubo_base_url,
+                'vencidos': f'pages/tubo-trabajo.html?hasta={(today_date - timedelta(days=1)).isoformat()}&delegacion={delegation.pk}',
+                'proximos': f'pages/tubo-trabajo.html?desde={today_date.isoformat()}&hasta={(today_date + timedelta(days=7)).isoformat()}&delegacion={delegation.pk}'
+            }
+        }
+
+        now_dt = timezone.localtime(timezone.now())
+        fecha_actualizacion_str = now_dt.strftime('%d/%m/%Y %H:%M:%S')
+
         data.update(
             delegacion=delegation.nombre,periodo=period.nombre,cerrado=period.cerrado,areas=areas,area=area,territorios=territories,
-            metas_menor_cumplimiento=metas_menor,hitos_proximos=hitos_qs,hitos_historicos=hitos_historicos,hitos_nota=hitos_nota,evolucion_trimestral=evolucion,
+            metas_menor_cumplimiento=metas_menor,hitos_proximos=hitos_qs,hitos_historicos=hitos_historicos,hitos_nota=hitos_nota,
+            evolucion_trimestral=evolucion,
+            solicitudes_equipo=solicitudes_equipo,
+            fecha_actualizacion=fecha_actualizacion_str,
             fuente='Resultados conservados al cierre; sin reconstruir equipo ni territorios históricos.' if period.cerrado else 'Equipo activo autorizado y calendarios vigentes.',
             regla='Por ítem: suma del aporte reconocido (hasta 120 % con tope individual) / suma de metas ajustadas exactas. Ítems con ponderaciones individuales distintas consolidan el peso medio efectivo sin dejar resultados ambiguos. Índice consolidado: media de cumplimientos de las personas evaluadas, sin computar ausencias ni personas sin evaluación como cero falso. No es el puntaje integral del sistema.',
             territorios_nota='Distribución operativa de registros, sin porcentaje de cumplimiento: no existen metas territoriales asignadas. En períodos cerrados no se reconstruyen territorios con datos actuales.'
@@ -149,6 +196,17 @@ def overview(request):
             ws.append(['Código Meta','Nombre Meta','Unidad','Meta Ajustada','Reconocido','Cumplimiento %','Semáforo'])
             for it in data.get('items',[]):
                 ws.append([it['codigo'],it['nombre'],it['unidad'],it.get('meta'),it.get('reconocido'),it.get('cumplimiento'),it.get('semaforo')])
+            ws.append([])
+            ws.append(['Solicitudes y Compromisos del Equipo'])
+            ws.append(['Total Compromisos', solicitudes_equipo['total'], 'Vencidos', solicitudes_equipo['vencidos'], 'Próximos 7 días', solicitudes_equipo['proximos_vencimientos_7dias']])
+            ws.append(['Estado', 'Cantidad'])
+            for est, cnt in solicitudes_equipo['por_estado'].items():
+                ws.append([est, cnt])
+            ws.append([])
+            ws.append(['Evolución de Actividades Aprobadas que Ponderan'])
+            ws.append(['Rango de fechas', 'Actividades ponderadas'])
+            for ev in data.get('evolucion_trimestral', []):
+                ws.append([ev['rango'], ev['actividades_ponderadas']])
             out=BytesIO();wb.save(out)
             res=HttpResponse(out.getvalue(),content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
             res['Content-Disposition']=f'attachment; filename="cumplimiento-{delegation.codigo}-{period.nombre}.xlsx"'

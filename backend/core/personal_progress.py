@@ -165,7 +165,8 @@ def overview(request):
         hitos_historicos = True
         hitos_nota = 'Vista histórica: hitos registrados en el período concluido.'
     else:
-        hitos_base = Hito.objects.filter(delegacion=delegation, activo=True, fecha_inicio__gte=today_date, fecha_inicio__lte=period_end).exclude(estado__in=['Finalizado', 'Cancelado'])
+        min_date = max(today_date, start)
+        hitos_base = Hito.objects.filter(delegacion=delegation, activo=True, fecha_inicio__gte=min_date, fecha_inicio__lte=period_end).exclude(estado__in=['Finalizado', 'Cancelado'])
         hitos_historicos = False
         hitos_nota = 'Próximos hitos vigentes.'
     if not api.allowed(user, 'hitos', 'ver_equipo'):

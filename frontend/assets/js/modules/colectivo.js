@@ -8,8 +8,64 @@
  function table(parent,title,headers,rows){const section=el('section','card');section.append(el('h2','collective-title',title));const wrap=el('div','tablewrap'),t=el('table','collective-table'),head=el('thead'),tr=el('tr');headers.forEach(h=>{const th=el('th',null,h);th.scope='col';tr.append(th);});head.append(tr);const body=el('tbody');rows.forEach(values=>{const row=el('tr');values.forEach(v=>{const td=el('td');td.append(typeof v==='string'?document.createTextNode(v):v);row.append(td);});body.append(row);});if(!rows.length){const row=el('tr'),td=el('td','empty','No hay resultados para este contexto.');td.colSpan=headers.length;row.append(td);body.append(row);}t.append(head,body);wrap.append(t);section.append(wrap);parent.append(section);}
  function badge(color){return el('span','badge '+({Verde:'green',Naranjo:'amber',Rojo:'red'}[color]||''),color);}
  function render(r,target,periodId){
-  target.replaceChildren();target.append(el('p','notice neutral',r.delegacion+' · '+r.periodo+' · '+r.fuente));
-  const stats=el('div','absence-metrics');for(const [label,value] of [['Índice colectivo de actividades',pct(r.cumplimiento)],['Personas evaluadas',r.evaluados+' de '+r.personas.length],['Sin evaluación',String(r.sin_evaluacion)],['Requieren atención',String(r.distribucion.Rojo+r.distribucion.Naranjo)]]){const card=el('section','absence-metric');card.append(el('h2',null,label),el('strong',null,value));stats.append(card);}target.append(stats);
+  target.replaceChildren();
+  const noticeText = r.delegacion+' · '+r.periodo+' · '+r.fuente + (r.fecha_actualizacion ? ' · Actualizado: ' + r.fecha_actualizacion : '');
+  target.append(el('p','notice neutral',noticeText));
+  const stats=el('div','absence-metrics');
+  for(const [label,value] of [['Índice colectivo de actividades',pct(r.cumplimiento)],['Personas evaluadas',r.evaluados+' de '+r.personas.length],['Sin evaluación',String(r.sin_evaluacion)],['Requieren atención',String(r.distribucion.Rojo+r.distribucion.Naranjo)]]){
+    const card=el('section','absence-metric');
+    card.append(el('h2',null,label),el('strong',null,value));
+    stats.append(card);
+  }
+  target.append(stats);
+
+  if(r.solicitudes_equipo){
+    const sol=r.solicitudes_equipo;
+    const solSection=el('section','card collective-commitments');
+    solSection.append(el('h2',null,'Solicitudes y compromisos del equipo (Tubo de trabajo)'));
+    const solGrid=el('div','absence-metrics');
+    
+    const cTotal=el('section','absence-metric');
+    const aTotal=el('a',null,String(sol.total));
+    aTotal.href=sol.enlaces.todos;aTotal.style.textDecoration='underline';
+    cTotal.append(el('h2',null,'Compromisos totales'),el('strong',null,aTotal));
+    solGrid.append(cTotal);
+
+    const cVencidos=el('section','absence-metric');
+    const aVencidos=el('a',null,String(sol.vencidos));
+    aVencidos.href=sol.enlaces.vencidos;aVencidos.style.textDecoration='underline';
+    if(sol.vencidos>0)aVencidos.style.color='#AD0000';
+    cVencidos.append(el('h2',null,'Vencidos del equipo'),el('strong',null,aVencidos));
+    solGrid.append(cVencidos);
+
+    const cProx=el('section','absence-metric');
+    const aProx=el('a',null,String(sol.proximos_vencimientos_7dias));
+    aProx.href=sol.enlaces.proximos;aProx.style.textDecoration='underline';
+    cProx.append(el('h2',null,'Próximos a vencer (7 días)'),el('strong',null,aProx));
+    solGrid.append(cProx);
+
+    solSection.append(solGrid);
+
+    const estadoEntries = Object.entries(sol.por_estado||{});
+    if(estadoEntries.length){
+      const statusWrap=el('div','tablewrap');
+      const stTable=el('table','collective-table');
+      const stHead=el('thead'), stTr=el('tr');
+      ['Estado en el tubo', 'Cantidad de compromisos'].forEach(h=>{const th=el('th',null,h);th.scope='col';stTr.append(th);});
+      stHead.append(stTr);
+      const stBody=el('tbody');
+      estadoEntries.forEach(([st, cnt])=>{
+        const tr=el('tr');
+        tr.append(el('td',null,badge(st==='Realizado'?'Verde':st==='En proceso'?'Naranjo':st==='Ingresado'||st==='Pendiente'?'Rojo':'Sin evaluación')), el('td',null,String(cnt)));
+        stBody.append(tr);
+      });
+      stTable.append(stHead, stBody);
+      statusWrap.append(stTable);
+      solSection.append(statusWrap);
+    }
+    target.append(solSection);
+  }
+
   if(r.parcial)target.append(el('p','notice neutral','Cobertura parcial: hay personas o ítems sin evaluación. No se cuentan como cero ni se incluyen en el índice. Revisa calendarios y metas antes de interpretar el resultado.'));
   if(!r.pesos_compatibles)target.append(el('p','notice neutral','Los pesos de algunos ítems no son compatibles entre personas; el índice global no se calcula. Consulta los resultados por ítem.'));
   const chart=el('section','card collective-chart');chart.append(el('h2',null,'Distribución del equipo'),el('p','help','Semáforo según el objetivo al día de cada persona. La falta de evaluación se muestra por separado.'));
@@ -22,7 +78,7 @@
    table(target,'Metas de menor cumplimiento (Prioridad de gestión)',['Código','Nombre','Cumplimiento','Semáforo'],r.metas_menor_cumplimiento.map(m=>[m.codigo,m.nombre,pct(m.cumplimiento),badge(m.semaforo)]));
   }
   if(r.evolucion_trimestral&&r.evolucion_trimestral.length){
-   table(target,'Evolución trimestral del cumplimiento',['Semana / Rango de fechas','Actividades aprobadas que ponderan'],r.evolucion_trimestral.map(e=>[e.rango,String(e.actividades_ponderadas)]));
+   table(target,'Evolución de actividades aprobadas que ponderan',['Semana / Rango de fechas','Actividades aprobadas que ponderan'],r.evolucion_trimestral.map(e=>[e.rango,String(e.actividades_ponderadas)]));
   }
   if(r.hitos_proximos&&r.hitos_proximos.length){
    const hTitle = r.hitos_historicos ? 'Hitos del período (Vista histórica)' : 'Próximos hitos de la delegación';
